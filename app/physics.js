@@ -24,14 +24,29 @@
     return x / ((1 - surface.k1) * (1 - surface.k2) + surface.k2 * x);
   }
 
-  function recipeComposition(recipe) {
-    const total = Object.values(recipe.colorants || {}).reduce((a, b) => a + b, 0);
-    const out = {};
-    out[recipe.base] = (OZ_PER_GALLON - total) / OZ_PER_GALLON;
-    for (const [id, oz] of Object.entries(recipe.colorants || {})) {
-      if (oz > 0) out[id] = (out[id] || 0) + oz / OZ_PER_GALLON;
-    }
+  function ksRatio(r) {
+    return (1 - r) ** 2 / (2 * r);
+  }
+
+  function recipeAmounts(colorantOz) {
+    let total = 0;
+    for (const oz of colorantOz) total += oz;
+    const out = new Array(colorantOz.length + 1);
+    out[0] = (OZ_PER_GALLON - total) / OZ_PER_GALLON;
+    for (let i = 0; i < colorantOz.length; i++) out[i + 1] = colorantOz[i] / OZ_PER_GALLON;
     return out;
+  }
+
+  function recipeComposition(recipe) {
+    const lines = Object.entries(recipe.colorants || {}).filter(([, oz]) => oz > 0);
+    const amounts = recipeAmounts(lines.map(([, oz]) => oz));
+    const out = { [recipe.base]: amounts[0] };
+    lines.forEach(([id], i) => (out[id] = (out[id] || 0) + amounts[i + 1]));
+    return out;
+  }
+
+  function mixRecipes(items) {
+    return pool(items.map(({ recipe, parts }) => ({ composition: recipeComposition(recipe), amount: parts })));
   }
 
   function pool(parts) {
@@ -233,9 +248,12 @@
     WAVELENGTHS,
     OZ_PER_GALLON,
     opaqueReflectance,
+    ksRatio,
     saunderson,
     unsaunderson,
+    recipeAmounts,
     recipeComposition,
+    mixRecipes,
     pool,
     layerReflectance,
     filmKS,

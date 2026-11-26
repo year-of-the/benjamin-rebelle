@@ -37,8 +37,7 @@ const SCATTER_SHAPE = P.WAVELENGTHS.map((w) => Math.log(w / 550));
 
 function masstoneKS(reflectance) {
   return reflectance.map((rm) => {
-    const r = Math.min(0.995, Math.max(0.002, P.unsaunderson(rm, GOLDEN_SURFACE)));
-    return (1 - r) ** 2 / (2 * r);
+    return P.ksRatio(Math.min(0.995, Math.max(0.002, P.unsaunderson(rm, GOLDEN_SURFACE))));
   });
 }
 

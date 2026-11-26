@@ -1,52 +1,45 @@
 const { parentPort, workerData } = require('worker_threads');
-const { createSolver, BASES } = require('./recipes.js');
+const P = require('../app/physics.js');
+const { createSolver, lineBases } = require('./recipes.js');
 
 const { model, facts, options } = workerData;
-const solver = createSolver(model, facts, options.solver || {});
-const reachSolver = createSolver(model, facts, { ...(options.solver || {}), deepBases: [] });
-const caps = options.caps || {};
+const solver = createSolver(model, facts);
+const reachSolver = createSolver(model, facts, { deepBases: [] });
+const bases = lineBases(facts);
+const deepBase = bases[bases.length - 1];
 
-function compact(r) {
-  return { base: r.base, colorants: r.colorants, dE: r.dE, total: r.total, preference: r.preference };
+function compact(r, target) {
+  const colorants = Object.fromEntries(Object.entries(r.colorants).map(([k, v]) => [k, Number(v.toFixed(4))]));
+  const lab = P.predict(P.recipeComposition({ base: r.base, colorants }), model).lab;
+  return { base: r.base, colorants, dE: P.deltaE2000(lab, target), total: Object.values(colorants).reduce((a, b) => a + b, 0), preference: r.preference };
 }
 
 function infer(job) {
-  const tried = {};
-  let chosenBase = job.base;
-  if (!chosenBase) {
-    for (const b of BASES) {
-      tried[b] = solver.inBase(job.lab, b);
-      const c = tried[b].chosen;
-      if (c.dE <= 1.0 && c.total <= (caps[b] ?? Infinity)) { chosenBase = b; break; }
-    }
-    if (!chosenBase) chosenBase = BASES.reduce((a, b) => (tried[b].chosen.dE < tried[a].chosen.dE ? b : a));
-  } else {
-    tried[chosenBase] = solver.inBase(job.lab, chosenBase);
-  }
-  const { chosen, results } = tried[chosenBase];
-  const plausible = solver.plausible(results).sort((a, b) => a.preference - b.preference).slice(0, options.keep || 8).map(compact);
+  const { chosen, results } = solver.inBase(job.lab, job.base);
+  if (job.lite) return { id: job.id, chosen: compact(chosen, job.lab) };
+  const plausible = solver.plausible(results).sort((a, b) => a.preference - b.preference).slice(0, options.keep).map((r) => compact(r, job.lab));
   const variants = [];
-  if (options.scales && chosenBase === 'N548-4X') {
+  if (job.base === deepBase) {
     const set = Object.keys(chosen.colorants);
-    for (const s of options.scales) variants.push({ ...compact(solver.fitSet(job.lab, chosenBase, set, s)), scale: s });
+    for (const s of options.scales) variants.push({ ...compact(solver.fitSet(job.lab, job.base, set, s), job.lab), scale: s });
   }
-  if (!job.base && options.neighbourBases) {
-    const i = BASES.indexOf(chosenBase);
-    for (const b of [BASES[i - 1], BASES[i + 1]]) {
+  if (job.guessed) {
+    const i = bases.indexOf(job.base);
+    for (const b of [bases[i - 1], bases[i + 1]]) {
       if (!b) continue;
-      const r = tried[b] || solver.inBase(job.lab, b);
-      if (r.chosen.dE <= 1.0) variants.push({ ...compact(r.chosen), neighbour: true });
+      const r = solver.inBase(job.lab, b).chosen;
+      if (r.dE <= options.reached) variants.push({ ...compact(r, job.lab), neighbour: true });
     }
   }
-  return { id: job.id, chosen: compact(chosen), plausible, variants };
+  return { id: job.id, chosen: compact(chosen, job.lab), plausible, variants };
 }
 
 function reach(job) {
-  const results = reachSolver.candidates(job.lab, job.base || 'N548-4X');
-  return { id: job.id, dE: Math.min(...results.map((r) => r.dE)) };
+  const results = reachSolver.candidates(job.lab, job.base);
+  const best = (list) => list.reduce((m, r) => Math.min(m, r.dE), Infinity);
+  return { id: job.id, dE: best(results.filter((r) => r.total <= job.cap)), any: best(results) };
 }
 
 parentPort.on('message', (jobs) => {
-  const out = jobs.map((job) => (job.task === 'reach' ? reach(job) : infer(job)));
-  parentPort.postMessage(out);
+  parentPort.postMessage(jobs.map((job) => (job.task === 'reach' ? reach(job) : infer(job))));
 });

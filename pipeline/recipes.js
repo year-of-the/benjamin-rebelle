@@ -1,14 +1,13 @@
 const P = require('../app/physics.js');
 const { solve } = require('./lm.js');
+const { colorantLimits, baseType } = require('./calibrate.js');
 
-const BASES = ['N548-1X', 'N548-2X', 'N548-3X', 'N548-4X'];
 const INTERIOR = ['B1', 'G1', 'M1', 'O1', 'R1', 'R2', 'R3', 'S1', 'S2', 'Y2', 'Y3'];
 const MIN_OZ = 1 / 256;
 const MAX_OZ = 40;
 
-function median(a) {
-  const s = [...a].sort((x, y) => x - y);
-  return s[s.length >> 1];
+function lineBases(facts) {
+  return Object.keys(facts.bases).filter((b) => b.startsWith(facts.line + '-')).sort();
 }
 
 function createSolver(model, facts, options = {}) {
@@ -18,18 +17,16 @@ function createSolver(model, facts, options = {}) {
   for (const c of rules.tone) cost[c] = 0.3;
   for (const c of rules.when_needed) cost[c] = 0.6;
   const avoid = new Set(rules.avoid_together.map(([a, b]) => [a, b].sort().join('+')));
-  const totals = facts.formula_totals_oz_per_gallon;
-  const typical = options.typical || Object.fromEntries(BASES.map((b) => [b, median(totals[b.slice(-2)])]));
-  const deepBases = new Set(options.deepBases || ['N548-4X']);
+  const bases = lineBases(facts);
+  const limits = colorantLimits(facts);
+  const typical = Object.fromEntries(bases.map((b) => [b, limits[baseType(b)].median]));
+  const deepBases = new Set(options.deepBases || bases.slice(-1));
   const allowed = options.allowed || INTERIOR;
   const tolerance = options.tolerance ?? 1.0;
   const R = new Float64Array(P.N);
 
   function labOf(parts, x) {
-    let total = 0;
-    for (const v of x) total += v;
-    const amounts = [(P.OZ_PER_GALLON - total) / P.OZ_PER_GALLON, ...x.map((v) => v / P.OZ_PER_GALLON)];
-    P.layerReflectance(parts, amounts, model.surface, R);
+    P.layerReflectance(parts, P.recipeAmounts(x), model.surface, R);
     return P.xyzLab(P.reflectanceXYZ(R));
   }
 
@@ -138,4 +135,4 @@ function createSolver(model, facts, options = {}) {
   return { fitSet, candidates, choose, inBase, plausible, typical, labOf, sets: allSets };
 }
 
-module.exports = { createSolver, BASES, INTERIOR };
+module.exports = { createSolver, lineBases, INTERIOR };

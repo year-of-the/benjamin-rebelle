@@ -30,5 +30,17 @@
       "retrieved": "2026-11-26",
       "terms": "Golden 'allowed us to share these with others' and asks to hear what is done with the data. Fetched on the user's machine."
     }
-  ]
+  ],
+  "product_pages": {
+    "title": "Benjamin Moore Regal Select Matte product pages, one per colour; each page's reference SKU names the base the colour is made in",
+    "page": "https://www.benjaminmoore.com/sitemaps/product-N548-en-us.xml",
+    "sitemap": "https://www.benjaminmoore.com/sitemaps/product-N548-en-us.xml",
+    "sitemap_file": "product-N548-en-us.xml",
+    "page_pattern": "/regal-select-waterborne-interior-paint-matte-1-quart-([a-z0-9-]+)/N548/",
+    "cache_file": "bm-product-pages.jsonl",
+    "pause_seconds": 1,
+    "sample_pages": 400,
+    "user_agent": "Mozilla/5.0 (compatible; personal paint-mixer build; one page at a time, each read once and kept)",
+    "terms": "Benjamin Moore content: personal use only (benjaminmoore.com website terms, 2024-09-24). robots.txt allows product pages. Read on the user's machine, never committed."
+  }
 }

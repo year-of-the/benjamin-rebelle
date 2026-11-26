@@ -3,9 +3,9 @@ const path = require('path');
 const P = require('../app/physics.js');
 const A = require('./artist-paints.js');
 const G = require('./gennex.js');
+const C = require('./calibrate.js');
 const { runJobs } = require('./parallel.js');
-const { BASES } = require('./recipes.js');
-const { fitStrengths } = require('./calibrate.js');
+const { lineBases } = require('./recipes.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const CACHE = path.join(ROOT, '.cache');
@@ -16,8 +16,16 @@ const read = (f) => JSON.parse(fs.readFileSync(path.join(EXTRACTED, f)));
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 const SURFACE_CANDIDATES = [0, 0.01, 0.02];
-const CAPS = { 'N548-1X': 6, 'N548-2X': 12.6, 'N548-3X': 13.6 };
-const DEEP_SCALES = [9.5 / 15.13, 17.88 / 15.13];
+const NEIGHBOURS = 5;
+const REACHED = 1.0;
+const KEEP = 8;
+const SENSITIVITY_EVERY = 12;
+const PARTNERS = ['OC-17', 'HC-154'];
+const BASES = lineBases(facts);
+const LIMITS = C.colorantLimits(facts);
+const DEEP = LIMITS[C.baseType(BASES[BASES.length - 1])];
+const DEEP_SCALES = [DEEP.min / DEEP.median, DEEP.max / DEEP.median];
+const capOf = (base) => LIMITS[C.baseType(base)].max;
 
 function cached(name, compute) {
   const file = path.join(CACHE, name);
@@ -34,24 +42,67 @@ function plainModel(model) {
   };
 }
 
-function uniqueColours(colours) {
-  const byHex = new Map();
-  for (const c of colours) if (!byHex.has(c.hex)) byHex.set(c.hex, { hex: c.hex, lab: P.hexLab(c.hex) });
-  return [...byHex.values()];
+function publishedBases(colours) {
+  const { bases: pages, listed, sample_pages: samplePages } = read('bm_bases.json');
+  const known = {};
+  const unmodelled = {};
+  const unread = listed.filter((n) => !pages[n]);
+  for (const c of colours) {
+    const b = pages[c.number]?.base;
+    if (!b) continue;
+    if (BASES.includes(b)) known[c.number] = b;
+    else unmodelled[c.number] = b;
+  }
+  return { known, unmodelled, pages, unread, samplePages };
 }
 
-async function reachScore(artist, golden, choice, sample) {
-  const model = G.build(artist, golden, facts, choice);
-  model.surface = { k1: choice.k1, k2: model.surface.k2 };
-  const jobs = sample.map((c, i) => ({ id: i, task: 'reach', lab: c.lab }));
-  const out = await runJobs(jobs, { model: plainModel(model), facts, options: {} });
+function guessBases(colours, known) {
+  const ref = colours.filter((c) => known[c.number]).map((c) => ({ number: c.number, hex: c.hex, lab: P.hexLab(c.hex), base: known[c.number] }));
+  const vote = (lab, hex) => {
+    const near = [];
+    for (const r of ref) {
+      if (r.hex === hex) continue;
+      const d = P.deltaE2000(lab, r.lab);
+      if (near.length < NEIGHBOURS || d < near[near.length - 1][0]) {
+        near.push([d, r.base]);
+        near.sort((a, b) => a[0] - b[0]);
+        if (near.length > NEIGHBOURS) near.pop();
+      }
+    }
+    const count = {};
+    for (const [, b] of near) count[b] = (count[b] || 0) + 1;
+    return Object.keys(count).sort((a, b) => count[b] - count[a] || near.findIndex((n) => n[1] === a) - near.findIndex((n) => n[1] === b))[0];
+  };
+  const guesses = {};
+  for (const c of colours) if (!known[c.number]) guesses[c.number] = vote(P.hexLab(c.hex), null);
+  const blind = Object.fromEntries(ref.map((r) => [r.number, vote(r.lab, r.hex)]));
+  return { guesses, blind, neighbours: NEIGHBOURS };
+}
+
+function uniqueByHexBase(colours, baseOf) {
+  const seen = new Map();
+  for (const c of colours) {
+    const base = baseOf(c);
+    const key = c.hex + '|' + base;
+    if (base && !seen.has(key)) seen.set(key, { hex: c.hex, base, lab: P.hexLab(c.hex) });
+  }
+  return [...seen.values()];
+}
+
+async function reachScore(artist, golden, choice, sample, targetOf) {
+  const strengths = C.fitStrengths(artist, golden, facts, choice, facts.real_formulas, targetOf);
+  const model = C.shippedModel(C.modelWith(artist, golden, facts, choice, strengths));
+  const jobs = sample.map((c, i) => ({ id: i, task: 'reach', lab: c.lab, base: c.base, cap: capOf(c.base) }));
+  const out = await runJobs(jobs, { model, facts, options: {} });
   const d = out.map((o) => o.dE);
-  return { score: d.reduce((a, v) => a + Math.min(v, 3), 0) / d.length, reached: d.filter((v) => v <= 1).length, n: d.length };
+  return { score: d.reduce((a, v) => a + Math.min(v, 3), 0) / d.length, reached: d.filter((v) => v <= REACHED).length, n: d.length };
 }
 
-async function searchChoices(artist, golden, colours) {
+async function searchChoices(artist, golden, colours, known, targetOf) {
   const heldOut = new Set(facts.real_formulas.map((r) => colours.find((c) => c.number === r.number).hex));
-  const sample = uniqueColours(colours.filter((c) => !heldOut.has(c.hex))).filter((c) => Math.hypot(c.lab[1], c.lab[2]) >= 30 || c.lab[0] <= 30).filter((_, i) => i % 2 === 0);
+  const sample = uniqueByHexBase(colours.filter((c) => !heldOut.has(c.hex)), (c) => known[c.number])
+    .filter((c) => Math.hypot(c.lab[1], c.lab[2]) >= 30 || c.lab[0] <= 30)
+    .filter((_, i) => i % 2 === 0);
   const axes = { k1: SURFACE_CANDIDATES, ...G.CANDIDATES };
   const choice = Object.fromEntries(Object.entries(axes).map(([k, v]) => [k, v[0]]));
   const memoFile = path.join(CACHE, 'search-memo.json');
@@ -59,7 +110,7 @@ async function searchChoices(artist, golden, colours) {
   const evaluate = async (c) => {
     const key = JSON.stringify(c);
     if (!memo.has(key)) {
-      memo.set(key, await reachScore(artist, golden, c, sample));
+      memo.set(key, await reachScore(artist, golden, c, sample, targetOf));
       fs.writeFileSync(memoFile, JSON.stringify(Object.fromEntries(memo)));
     }
     return memo.get(key);
@@ -72,8 +123,7 @@ async function searchChoices(artist, golden, colours) {
       if (options.length < 2) continue;
       for (const option of options) {
         if (option === choice[axis]) continue;
-        const trial = { ...choice, [axis]: option };
-        const r = await evaluate(trial);
+        const r = await evaluate({ ...choice, [axis]: option });
         trail.push({ axis, option, ...r });
         log('search', axis, option, r.score.toFixed(4), r.reached + '/' + r.n);
         if (r.score < current.score - 1e-4) {
@@ -85,70 +135,98 @@ async function searchChoices(artist, golden, colours) {
     }
     if (!changed) break;
   }
-  return { choice, result: current, sample: sample.length, trail };
+  return { choice, result: current, sample: sample.map((c) => c.hex + '|' + c.base), trail };
 }
 
-async function inferCatalogue(model, colours) {
-  const pageBases = facts.product_page_bases;
+async function inferCatalogue(model, colours, known, guesses, blind) {
   const jobs = [];
-  const keyOf = (hex, base) => hex + '|' + (base || '');
-  const seen = new Map();
-  for (const c of colours) {
-    const base = pageBases[c.number]?.base || null;
-    const key = keyOf(c.hex, base);
-    if (!seen.has(key)) {
-      seen.set(key, jobs.length);
-      jobs.push({ id: jobs.length, task: 'infer', lab: P.hexLab(c.hex), base });
+  const index = new Map();
+  const job = (c, base, extra) => {
+    const key = c.hex + '|' + base + '|' + (extra.guessed ? 'g' : '') + (extra.lite ? 'l' : '');
+    if (!index.has(key)) {
+      index.set(key, jobs.length);
+      jobs.push({ id: jobs.length, task: 'infer', lab: P.hexLab(c.hex), base, ...extra });
     }
-  }
-  for (const num of Object.keys(pageBases)) {
-    const c = colours.find((x) => x.number === num);
-    const key = keyOf(c.hex, null) + 'blind';
-    if (!seen.has(key)) {
-      seen.set(key, jobs.length);
-      jobs.push({ id: jobs.length, task: 'infer', lab: P.hexLab(c.hex), base: null });
-    }
-  }
-  log('inferring', jobs.length, 'recipes');
-  const out = await runJobs(jobs, { model: plainModel(model), facts, options: { caps: CAPS, scales: DEEP_SCALES, neighbourBases: true, keep: 8 } }, 4);
-  const byId = new Map(out.map((o) => [o.id, o]));
+    return index.get(key);
+  };
   const entries = colours.map((c) => {
-    const base = pageBases[c.number]?.base || null;
-    return { colour: c, baseFromPage: !!base, result: byId.get(seen.get(keyOf(c.hex, base))) };
+    const published = !!known[c.number];
+    const base = known[c.number] || guesses[c.number];
+    return { colour: c, base, published, job: job(c, base, { guessed: !published }) };
   });
-  const blind = Object.fromEntries(Object.keys(pageBases).map((num) => {
-    const c = colours.find((x) => x.number === num);
-    return [num, byId.get(seen.get(keyOf(c.hex, null) + 'blind'))];
-  }));
-  return { entries, blind };
+  const wrong = colours.filter((c) => known[c.number] && blind[c.number] !== known[c.number]).map((c) => ({ number: c.number, base: blind[c.number], job: job(c, blind[c.number], { lite: true }) }));
+  log('inferring', jobs.length, 'recipes');
+  const out = await runJobs(jobs, { model, facts, options: { scales: DEEP_SCALES, keep: KEEP, reached: REACHED } }, 4);
+  const byId = new Map(out.map((o) => [o.id, o]));
+  return {
+    entries: entries.map(({ job: id, ...e }) => ({ ...e, result: byId.get(id) })),
+    wrongBase: Object.fromEntries(wrong.map(({ job: id, number }) => [number, byId.get(id).chosen])),
+  };
+}
+
+async function strengthSensitivity(artist, golden, choice, loo, catalogue) {
+  const unique = new Map();
+  for (const e of catalogue.entries) if (e.published && !unique.has(e.colour.hex + '|' + e.base)) unique.set(e.colour.hex + '|' + e.base, e);
+  const sample = [...unique.values()].filter((_, i) => i % SENSITIVITY_EVERY === 0);
+  const partners = PARTNERS.map((n) => catalogue.entries.find((e) => e.colour.number === n));
+  const targets = [...sample, ...partners];
+  const runs = [];
+  const byLeftOut = Object.fromEntries(loo.map((x) => [x.number, x.strengths]));
+  for (const [leftOut, strengths] of Object.entries(byLeftOut)) {
+    const model = C.shippedModel(C.modelWith(artist, golden, facts, choice, strengths));
+    const jobs = targets.map((e, i) => ({ id: i, task: 'infer', lite: true, lab: P.hexLab(e.colour.hex), base: e.base }));
+    const out = (await runJobs(jobs, { model, facts, options: {} })).sort((a, b) => a.id - b.id);
+    runs.push({ leftOut, strengths, recipes: Object.fromEntries(targets.map((e, i) => [e.colour.number, out[i].chosen])) });
+    log('strength check without', leftOut);
+  }
+  return { every: SENSITIVITY_EVERY, sample: sample.map((e) => e.colour.number), partners: PARTNERS, runs };
+}
+
+function writeApp(model, choice, catalogue) {
+  const paints = catalogue.entries.map((e) => {
+    const r = e.result.chosen;
+    const p = { number: e.colour.number, name: e.colour.name, hex: e.colour.hex, lrv: e.colour.lrv, base: r.base, recipe: r.colorants };
+    if (!e.published) p.baseGuessed = true;
+    if (r.dE > REACHED || r.total > capOf(r.base)) p.lessCertain = true;
+    return p;
+  });
+  fs.mkdirSync(path.join(ROOT, 'data'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, 'data', 'model.js'), 'globalThis.PAINT_MODEL = ' + JSON.stringify({ ...model, choice }) + ';\n');
+  fs.writeFileSync(path.join(ROOT, 'data', 'catalog.js'), 'globalThis.PAINT_CATALOG = ' + JSON.stringify({ paints }) + ';\n');
 }
 
 async function main() {
   const tints = read('okumura_tints.json');
   const golden = read('golden.json');
   const colours = read('bm_colors.json');
+  const byNumber = new Map(colours.map((c) => [c.number, c]));
+  const targetOf = (f) => P.hexLab(byNumber.get(f.number).hex);
   log('characterising artist paints');
   const artist = cached('artist.json', () => {
     const r = A.characterise(tints, golden, {});
     return { ...r, model: plainModel(r.model) };
   });
+  const { known, unmodelled, pages, unread, samplePages } = publishedBases(colours);
+  const guess = guessBases(colours, known);
+  log('published bases', Object.keys(known).length, 'guessed', Object.keys(guess.guesses).length);
   log('searching estimated choices');
   const search = reuse && fs.existsSync(path.join(CACHE, 'search.json'))
     ? JSON.parse(fs.readFileSync(path.join(CACHE, 'search.json')))
-    : await searchChoices(artist, golden, colours);
+    : await searchChoices(artist, golden, colours, known, targetOf);
   fs.writeFileSync(path.join(CACHE, 'search.json'), JSON.stringify(search));
   log('chosen', JSON.stringify(search.choice));
-  const byNumber = new Map(colours.map((c) => [c.number, c]));
-  const strengths = fitStrengths(artist, golden, facts, search.choice, facts.real_formulas, (f) => P.hexLab(byNumber.get(f.number).hex));
+  const strengths = C.fitStrengths(artist, golden, facts, search.choice, facts.real_formulas, targetOf);
+  const loo = C.leaveOneColourOut(artist, golden, facts, search.choice, targetOf);
   log('strengths from real formulas', JSON.stringify(strengths));
-  const model = G.build(artist, golden, facts, search.choice, strengths);
-  model.surface = { k1: search.choice.k1, k2: model.surface.k2 };
-  const catalogue = await inferCatalogue(model, colours);
+  const model = C.shippedModel(C.modelWith(artist, golden, facts, search.choice, strengths));
+  const catalogue = await inferCatalogue(model, colours, known, guess.guesses, guess.blind);
+  const sensitivity = await strengthSensitivity(artist, golden, search.choice, loo, catalogue);
+  writeApp(model, search.choice, catalogue);
   fs.writeFileSync(path.join(CACHE, 'catalogue.json'), JSON.stringify(catalogue));
-  fs.writeFileSync(path.join(CACHE, 'model.json'), JSON.stringify({ model: plainModel(model), artist, search, strengths }));
+  fs.writeFileSync(path.join(CACHE, 'model.json'), JSON.stringify({ artist, search, strengths, loo, limits: LIMITS, reached: REACHED, keep: KEEP, deepScales: DEEP_SCALES }));
+  fs.writeFileSync(path.join(CACHE, 'bases.json'), JSON.stringify({ known, unmodelled, pages, unread, samplePages, ...guess }));
+  fs.writeFileSync(path.join(CACHE, 'sensitivity.json'), JSON.stringify(sensitivity));
   log('done');
 }
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
-
-module.exports = { CAPS, DEEP_SCALES, SURFACE_CANDIDATES, plainModel };

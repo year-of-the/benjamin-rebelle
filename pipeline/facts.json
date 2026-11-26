@@ -1,6 +1,7 @@
 {
  "retrieved": "2026-11-26",
  "sds_url": "https://media.benjaminmoore.com/WebServices/prod/assets/production/datasheets/{folder}/{code}_SDS_EN.pdf",
+ "line": "N548",
  "colorants": {
   "B1": {
    "name": "Thalo Blue",
@@ -742,7 +743,9 @@
     ]
    },
    "revised": "2007-06-20",
-   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual, screenshots of the formula book (PDF page 12)"
+   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual",
+   "source_url": "https://media.benjaminmoore.com/RetailServices/prod/colorx/COLORx.pdf",
+   "where": "screenshots of the formula book (PDF page 12)"
   },
   {
    "number": "HC-134",
@@ -770,7 +773,9 @@
     ]
    },
    "revised": "2009-01-06",
-   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual, screenshots of the formula book (PDF page 13)"
+   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual",
+   "source_url": "https://media.benjaminmoore.com/RetailServices/prod/colorx/COLORx.pdf",
+   "where": "screenshots of the formula book (PDF page 13)"
   },
   {
    "number": "2074-40",
@@ -797,7 +802,9 @@
     ]
    },
    "revised": "2010-10-29",
-   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual, screenshots of the formula book (PDF page 6)"
+   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual",
+   "source_url": "https://media.benjaminmoore.com/RetailServices/prod/colorx/COLORx.pdf",
+   "where": "screenshots of the formula book (PDF page 6)"
   },
   {
    "number": "AF-130",
@@ -824,7 +831,9 @@
     ]
    },
    "revised": "2010-10-28",
-   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual, screenshots of the formula book (PDF page 33)"
+   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual",
+   "source_url": "https://media.benjaminmoore.com/RetailServices/prod/colorx/COLORx.pdf",
+   "where": "screenshots of the formula book (PDF page 33)"
   },
   {
    "number": "025",
@@ -847,7 +856,9 @@
     ]
    },
    "revised": "2010-10-25",
-   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual, screenshots of the formula book (PDF page 57)"
+   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual",
+   "source_url": "https://media.benjaminmoore.com/RetailServices/prod/colorx/COLORx.pdf",
+   "where": "screenshots of the formula book (PDF page 57)"
   },
   {
    "number": "AF-20",
@@ -874,14 +885,16 @@
     ]
    },
    "revised": "2012-05-09",
-   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual, screenshots of the formula book (PDF page 19)"
+   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual",
+   "source_url": "https://media.benjaminmoore.com/RetailServices/prod/colorx/COLORx.pdf",
+   "where": "screenshots of the formula book (PDF page 19)"
   },
   {
    "number": "HC-184",
    "name": "Cottage Red",
    "product": "Regal Select Exterior Moorglo soft gloss (W096)",
    "base": "W096-4X",
-   "can_oz": 128,
+   "can_oz": null,
    "label": {
     "S1": [
      1,
@@ -900,207 +913,11 @@
      13
     ]
    },
-   "unit_note": "the source does not give the can size; read as a gallon, the COLORx default",
-   "source": "Bristol View Homeowners Association approved colours, https://bristolview.org/paint-colors.shtml"
+   "unit_note": "the source does not give the can size",
+   "source": "Bristol View Homeowners Association approved colours",
+   "can_oz_read_as": 128,
+   "source_url": "https://bristolview.org/paint-colors.shtml"
   }
  ],
- "product_page_bases_source": "Benjamin Moore Regal Select Matte product pages, referenceSKU field",
- "product_page_bases": {
-  "014": {
-   "base": "N548-3X",
-   "reference_sku": "N5483X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-soft-glow-014/N548/ZWB100000002132970"
-  },
-  "041": {
-   "base": "N548-3X",
-   "reference_sku": "N5483X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-spoonful-of-sugar-041/N548/ZWB100000002132367"
-  },
-  "069": {
-   "base": "N548-3X",
-   "reference_sku": "N5483X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-golden-cherry-069/N548/ZWB100000002139643"
-  },
-  "151": {
-   "base": "N548-2X",
-   "reference_sku": "N5482X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-orange-froth-151/N548/ZWB100000002140478"
-  },
-  "165": {
-   "base": "N548-2X",
-   "reference_sku": "N5482X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-glowing-apricot-165/N548/ZWB100000002140837"
-  },
-  "1650": {
-   "base": "N548-3X",
-   "reference_sku": "N5483X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-stillwater-1650/N548/ZWB100000002140701"
-  },
-  "2128-10": {
-   "base": "N548-4X",
-   "reference_sku": "N5484X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-black-beauty-2128-10/N548/ZWB100000002130046"
-  },
-  "2133-10": {
-   "base": "N548-4X",
-   "reference_sku": "N5484X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-onyx-2133-10/N548/ZWB100000002132844"
-  },
-  "2157-30": {
-   "base": "N548-3X",
-   "reference_sku": "N5483X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-butterscotch-2157-30/N548/ZWB100000002138081"
-  },
-  "2158-20": {
-   "base": "N548-4X",
-   "reference_sku": "N5484X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-venetian-gold-2158-20/N548/ZWB100000002139815"
-  },
-  "244": {
-   "base": "N548-3X",
-   "reference_sku": "N5483X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-strathmore-manor-244/N548/ZWB100000002137813"
-  },
-  "329": {
-   "base": "N548-3X",
-   "reference_sku": "N5483X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-golden-orchards-329/N548/ZWB100000002131298"
-  },
-  "470": {
-   "base": "N548-1X",
-   "reference_sku": "N5481X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-par-four-470/N548/ZWB100000002140677"
-  },
-  "497": {
-   "base": "N548-4X",
-   "reference_sku": "N5484X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-shady-lane-497/N548/ZWB100000002136953"
-  },
-  "658": {
-   "base": "N548-3X",
-   "reference_sku": "N5483X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-neptune-green-658/N548/ZWB100000002134280"
-  },
-  "715": {
-   "base": "N548-1X",
-   "reference_sku": "N5481X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-in-your-eyes-715/N548/ZWB100000002135791"
-  },
-  "802": {
-   "base": "N548-2X",
-   "reference_sku": "N5482X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-san-francisco-bay-802/N548/ZWB100000002131146"
-  },
-  "869": {
-   "base": "N548-1X",
-   "reference_sku": "N5481X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-oxford-white-869/N548/ZWB100000002132536"
-  },
-  "CC-30": {
-   "base": "N548-1X",
-   "reference_sku": "N5481X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-oxford-white-cc-30/N548/ZWB100000002140487"
-  },
-  "CW-655": {
-   "base": "N548-1X",
-   "reference_sku": "N5481X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-greenhow-blue-cw-655/N548/ZWB100000002130222"
-  },
-  "HC-103": {
-   "base": "N548-3X",
-   "reference_sku": "N5483X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-cromwell-gray-hc-103/N548/ZWB100000002136991"
-  },
-  "HC-114": {
-   "base": "N548-2X",
-   "reference_sku": "N5482X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-saybrook-sage-hc-114/N548/ZWB100000002135474"
-  },
-  "HC-118": {
-   "base": "N548-2X",
-   "reference_sku": "N5482X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-sherwood-green-hc-118/N548/ZWB100000002140704"
-  },
-  "HC-134": {
-   "base": "N548-4X",
-   "reference_sku": "N5484X-001",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-gallon-tarrytown-green-hc-134/N548/ZWB100000002133309"
-  },
-  "HC-145": {
-   "base": "N548-2X",
-   "reference_sku": "N5482X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-van-courtland-blue-hc-145/N548/ZWB100000002135201"
-  },
-  "HC-154": {
-   "base": "N548-4X",
-   "reference_sku": "N5484X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-hale-navy-hc-154/N548/ZWB100000002131654"
-  },
-  "HC-155": {
-   "base": "N548-4X",
-   "reference_sku": "N5484X-001",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-gallon-newburyport-blue-hc-155/N548/ZWB100000002131803"
-  },
-  "HC-163": {
-   "base": "N548-3X",
-   "reference_sku": "N5483X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-duxbury-gray-hc-163/N548/ZWB100000002133489"
-  },
-  "HC-173": {
-   "base": "N548-1X",
-   "reference_sku": "N5481X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-edgecomb-gray-hc-173/N548/ZWB100000002131071"
-  },
-  "HC-180": {
-   "base": "N548-1X",
-   "reference_sku": "N5481X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-cliffside-gray-hc-180/N548/ZWB100000002138984"
-  },
-  "HC-21": {
-   "base": "N548-2X",
-   "reference_sku": "N5482X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-huntington-beige-hc-21/N548/ZWB100000002130741"
-  },
-  "HC-36": {
-   "base": "N548-1X",
-   "reference_sku": "N5481X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-hepplewhite-ivory-hc-36/N548/ZWB100000002137023"
-  },
-  "HC-93": {
-   "base": "N548-1X",
-   "reference_sku": "N5481X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-carrington-beige-hc-93/N548/ZWB100000002131478"
-  },
-  "OC-117": {
-   "base": "N548-1X",
-   "reference_sku": "N5481X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-simply-white-oc-117/N548/ZWB100000002139569"
-  },
-  "OC-138": {
-   "base": "N548-1X",
-   "reference_sku": "N5481X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-white-drifts-oc-138/N548/ZWB100000002132221"
-  },
-  "OC-141": {
-   "base": "N548-1X",
-   "reference_sku": "N5481X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-china-white-oc-141/N548/ZWB100000002133097"
-  },
-  "OC-17": {
-   "base": "N548-1X",
-   "reference_sku": "N5481X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-white-dove-oc-17/N548/ZWB100000002135940"
-  },
-  "OC-19": {
-   "base": "N548-1X",
-   "reference_sku": "N5481X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-seapearl-oc-19/N548/ZWB100000002132987"
-  },
-  "OC-51": {
-   "base": "N548-1X",
-   "reference_sku": "N5481X-004",
-   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-intense-white-oc-51/N548/ZWB100000002138569"
-  }
- },
  "label_units": "Each colorant line is whole ounces ('x') plus 32nds of an ounce, for the can size stated (COLORx manual; Penofin guide: 32 units = 1 ounce)."
 }

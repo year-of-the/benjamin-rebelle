@@ -21,3 +21,7 @@ test('a perfect white reflector shows as screen white and a screen colour surviv
     assert.strictEqual(P.rgbHex(P.xyzSrgb(P.labXYZ(P.hexLab(hex))).rgb), hex);
   }
 });
+
+test('reading a spectrum back to absorption over scattering inverts the opaque-film reflectance the page uses', () => {
+  for (const ks of [1e-3, 0.05, 0.7, 4, 60]) assert.ok(Math.abs(P.ksRatio(P.opaqueReflectance(ks, 1)) / ks - 1) < 1e-9, String(ks));
+});

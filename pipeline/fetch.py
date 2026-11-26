@@ -1,8 +1,11 @@
+import datetime
+import gzip
 import hashlib
 import json
-import math
 import re
 import sys
+import time
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
@@ -215,11 +218,108 @@ def golden(path):
     return paints
 
 
+def polite_get(url, pages):
+    request = urllib.request.Request(url, headers={"User-Agent": pages["user_agent"], "Accept-Encoding": "gzip"})
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                data = response.read()
+                if response.headers.get("Content-Encoding") == "gzip":
+                    data = gzip.decompress(data)
+                return 200, data
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 410):
+                return e.code, b""
+            wait = int(e.headers.get("Retry-After") or 0) or 30 * (attempt + 1)
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            wait = 30 * (attempt + 1)
+        time.sleep(wait)
+    sys.exit(f"{url}: no answer after 4 tries; run make again later and it will carry on where it stopped")
+
+
+def page_record(url, status, html):
+    if status != 200:
+        return {"url": url, "status": status}
+    m = re.search(rb'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html, re.S)
+    try:
+        detail = json.loads(m.group(1))["props"]["pageProps"]["componentData"]["components"][0]["color_data"]["props"]["productDetail"]
+    except (AttributeError, KeyError, IndexError, TypeError, json.JSONDecodeError):
+        return {"url": url, "status": "unreadable"}
+    colour = detail.get("colorData") or {}
+    return {
+        "url": url,
+        "status": status,
+        "number": detail.get("colorCode"),
+        "name": detail.get("colorName"),
+        "reference_sku": detail.get("referenceSKU"),
+        "ready_mix": colour.get("isReadyMix"),
+        "rgb": [colour.get("redValue"), colour.get("greenValue"), colour.get("blueValue")],
+        "retrieved": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+
+
+def product_bases(colours):
+    pages = SOURCES["product_pages"]
+    sitemap = CACHE / "sources" / pages["sitemap_file"]
+    if not sitemap.exists():
+        sitemap.parent.mkdir(parents=True, exist_ok=True)
+        sitemap.write_bytes(polite_get(pages["sitemap"], pages)[1])
+    slug = lambda s: re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+    wanted = {slug(c["number"]): c["number"] for c in colours}
+    urls = {}
+    for loc in re.findall(r"<loc>([^<]+)</loc>", sitemap.read_text()):
+        m = re.search(pages["page_pattern"], loc)
+        if not m:
+            continue
+        words = m.group(1).split("-")
+        for i in range(len(words)):
+            number = wanted.get("-".join(words[i:]))
+            if number:
+                urls.setdefault(number, loc)
+                break
+    log = CACHE / "sources" / pages["cache_file"]
+    done = {}
+    if log.exists():
+        for line in log.read_text().splitlines():
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            done[r["url"]] = r
+    listed = list(urls.values())
+    size = pages["sample_pages"] or len(listed)
+    wanted_urls = [listed[i * len(listed) // size] for i in range(min(size, len(listed)))]
+    todo = [u for u in wanted_urls if u not in done]
+    if todo:
+        print(f"reading {len(todo)} Benjamin Moore product pages one at a time, about {len(todo) * (pages['pause_seconds'] + 0.8) / 60:.0f} minutes; stopping is safe")
+    with log.open("a") as out:
+        for i, url in enumerate(todo):
+            record = page_record(url, *polite_get(url, pages))
+            out.write(json.dumps(record) + "\n")
+            out.flush()
+            done[url] = record
+            if (i + 1) % 100 == 0:
+                print(f"  {i + 1} of {len(todo)}")
+            time.sleep(pages["pause_seconds"])
+    bases = {}
+    for number, url in urls.items():
+        r = done.get(url)
+        if not r:
+            continue
+        sku = r.get("reference_sku") or ""
+        m = re.match(r"^([A-Z0-9]{4})(\d[A-Z]|\d\d)-", sku)
+        if r["status"] == 200 and r["number"] == number and m:
+            bases[number] = {"base": f"{m.group(1)}-{m.group(2)}", "reference_sku": sku, "page": url, "retrieved": r["retrieved"][:10]}
+    return {"sample_pages": pages["sample_pages"], "listed": sorted(urls), "bases": bases}
+
+
 def main():
     out = CACHE / "extracted"
     out.mkdir(parents=True, exist_ok=True)
     paths = {s["id"]: fetch(s) for s in SOURCES["downloads"]}
     (out / "bm_colors.json").write_bytes(paths["bm_colors"].read_bytes())
+    colours = json.loads(paths["bm_colors"].read_text())
+    (out / "bm_bases.json").write_text(json.dumps(product_bases(colours), indent=1))
     reader = pypdf.PdfReader(str(paths["okumura_thesis"]))
     spec = json.loads((ROOT / "pipeline" / "okumura_figure27.json").read_text())
     (out / "okumura_tints.json").write_text(json.dumps(okumura_tints(reader), indent=1))

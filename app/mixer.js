@@ -36,9 +36,18 @@
     return { base: p.base, colorants: p.recipe };
   }
 
+  function doubts(p) {
+    return [p.baseGuessed && 'base guessed', p.lessCertain && 'less certain'].filter(Boolean);
+  }
+
+  function subLine(el, p) {
+    el.textContent = p.number;
+    for (const d of doubts(p)) el.append(' · ', Object.assign(document.createElement('span'), { className: 'doubt', textContent: d }));
+  }
+
   function nameOf(item) {
     const p = byNumber.get(item.number);
-    return { title: p.name, sub: p.number };
+    return { title: p.name, paint: p };
   }
 
   function swatchOf(item) {
@@ -46,6 +55,7 @@
   }
 
   function render() {
+    $('evidence').href = 'evidence.html' + location.hash;
     const list = $('paints');
     list.textContent = '';
     const live = state.items.filter((i) => i.parts > 0);
@@ -59,7 +69,7 @@
       const n = nameOf(item);
       names.innerHTML = '<span class="name"></span><span class="sub"></span>';
       names.firstChild.textContent = n.title;
-      names.lastChild.textContent = n.sub;
+      subLine(names.lastChild, n.paint);
       const parts = document.createElement('span');
       parts.className = 'parts';
       const less = button('−', 'Fewer parts', () => setParts(idx, Math.max(0, round(item.parts - step(item.parts)))));
@@ -93,8 +103,7 @@
     }
     swatch.classList.remove('empty');
     $('swatch-note').textContent = '';
-    const composition = P.pool(live.map((i) => ({ composition: P.recipeComposition(recipeOf(i)), amount: i.parts })));
-    const mix = P.predict(composition, model);
+    const mix = P.predict(P.mixRecipes(live.map((i) => ({ recipe: recipeOf(i), parts: i.parts }))), model);
     swatch.style.background = mix.hex;
     const total = live.reduce((a, i) => a + i.parts, 0);
     for (const i of live) {
@@ -104,8 +113,7 @@
       seg.title = nameOf(i).title + ': ' + i.parts + ' of ' + total + ' parts';
       bar.append(seg);
     }
-    const lrv = mix.lrv.toFixed(0);
-    $('readout').textContent = 'Mix ' + mix.hex + ' · light reflectance about ' + lrv + (mix.clipped ? ' · brighter than this screen can show' : '');
+    $('readout').textContent = 'Light reflectance about ' + mix.lrv.toFixed(0) + (mix.clipped ? ' · more vivid than this screen can show' : '');
   }
 
   function step(v) {
@@ -169,7 +177,7 @@
       li.innerHTML = '<span class="chip"></span><span class="name"></span><span class="sub"></span>';
       li.firstChild.style.background = '#' + p.hex;
       li.children[1].textContent = p.name;
-      li.children[2].textContent = p.number;
+      subLine(li.children[2], p);
       li.addEventListener('mousedown', (ev) => {
         ev.preventDefault();
         pick(k);

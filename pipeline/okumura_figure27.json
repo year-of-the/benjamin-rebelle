@@ -134,5 +134,35 @@
    "number": 27,
    "arrow": 10
   }
- ]
+ ],
+ "published_errors": {
+  "source": "Okumura (2005), secondary-mixture results: the mean error and the six worst cases shown in Figure 28",
+  "mean": 2.21,
+  "worst": [
+   [
+    2,
+    8.48
+   ],
+   [
+    3,
+    7.86
+   ],
+   [
+    1,
+    6.12
+   ],
+   [
+    4,
+    4.19
+   ],
+   [
+    10,
+    3.61
+   ],
+   [
+    8,
+    3.28
+   ]
+  ]
+ }
 }
