@@ -96,3 +96,5 @@ _build/
 Carthage/Build/
 xcuserdata/
 CMakeFiles/
+
+data/catalog.js

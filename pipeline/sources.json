@@ -1,0 +1,34 @@
+{
+  "downloads": [
+    {
+      "id": "bm_colors",
+      "title": "Benjamin Moore colour catalogue snapshot (4,068 records from api.benjaminmoore.io, taken 2026-11-05 by the Undertone project)",
+      "page": "https://github.com/josh-williams/undertone/tree/c45af850be6e838cfe9fa8bf6c30db6530ab7677/data/benjamin-moore",
+      "download": "https://raw.githubusercontent.com/josh-williams/undertone/c45af850be6e838cfe9fa8bf6c30db6530ab7677/data/benjamin-moore/colors.json",
+      "file": "bm_colors.json",
+      "sha256": "3a8233363d2d287b59c2876a36bbd79c9db929ad1af580d9a2326cc18974d2d8",
+      "retrieved": "2026-11-26",
+      "terms": "Benjamin Moore content: personal use only (benjaminmoore.com website terms, 2024-09-24). Fetched on the user's machine, never committed."
+    },
+    {
+      "id": "okumura_thesis",
+      "title": "Okumura, Y. (2005). Developing a spectral and colorimetric database of artist paint materials. MS thesis, Rochester Institute of Technology",
+      "page": "https://repository.rit.edu/theses/4892",
+      "download": "https://web.archive.org/web/20161224013105id_/http://www.art-si.org/PDFs/Processing/OkumuraThesis05.pdf",
+      "file": "okumura_thesis.pdf",
+      "sha256": "c1f599424dadeb8fc6f62dd2b63372b17a093c0b2a5ee117ae8f81060bf017be",
+      "retrieved": "2026-11-26",
+      "terms": "Open-access thesis with no stated licence. Its measured values are used for fitting and testing; they are extracted on the user's machine and never committed."
+    },
+    {
+      "id": "golden_spectra",
+      "title": "Golden Artist Colors heavy-body acrylic reflectance spectra, 10 mil drawdowns over white (via realtimerendering.com)",
+      "page": "https://www.realtimerendering.com/golden.html",
+      "download": "https://web.archive.org/web/20241216181111id_/https://www.realtimerendering.com/downloads/GoldenSpectra.zip",
+      "file": "GoldenSpectra.zip",
+      "sha256": "af3f8b0c327dd4dcff52bac83a5ed7e9c80d82d2e56164518ddf1c9aa57d3835",
+      "retrieved": "2026-11-26",
+      "terms": "Golden 'allowed us to share these with others' and asks to hear what is done with the data. Fetched on the user's machine."
+    }
+  ]
+}

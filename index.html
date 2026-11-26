@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mix</title>
+<link rel="stylesheet" href="app/style.css">
+</head>
+<body>
+<header class="bar">
+  <span class="title">Mix</span>
+  <a class="quiet" href="evidence.html">How close is this to real paint?</a>
+</header>
+<main class="mixer">
+  <section class="result">
+    <div id="swatch" class="swatch empty"><span id="swatch-note">Add a paint to start</span></div>
+    <div id="proportions" class="proportions"></div>
+    <p id="readout" class="readout"></p>
+  </section>
+  <section class="ingredients">
+    <ul id="paints" class="paints"></ul>
+    <div class="adder">
+      <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Add a Benjamin Moore paint by name or number">
+      <ul id="suggestions" class="suggestions" hidden></ul>
+    </div>
+  </section>
+</main>
+<p id="missing" class="missing" hidden>The paint list has not been built on this computer yet. It is made from Benjamin Moore's published colours by running <code>make</code> in this folder.</p>
+<script src="app/physics.js"></script>
+<script src="data/model.js"></script>
+<script src="data/catalog.js"></script>
+<script src="app/mixer.js"></script>
+</body>
+</html>

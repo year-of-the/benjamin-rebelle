@@ -1,0 +1,138 @@
+{
+ "page": 82,
+ "split_x": 315,
+ "ab_x": [
+  131.23,
+  287.7,
+  -40,
+  60
+ ],
+ "ab_y": [
+  163.14,
+  319.64,
+  -20,
+  80
+ ],
+ "aL_x": [
+  339.15,
+  495.61,
+  -40,
+  60
+ ],
+ "aL_y": [
+  163.14,
+  319.64,
+  0,
+  100
+ ],
+ "recipes": [
+  {
+   "number": 1,
+   "arrow": 4
+  },
+  {
+   "number": 2,
+   "arrow": 0
+  },
+  {
+   "number": 3,
+   "arrow": 2
+  },
+  {
+   "number": 4,
+   "arrow": 21
+  },
+  {
+   "number": 5,
+   "arrow": 25
+  },
+  {
+   "number": 6,
+   "arrow": 26
+  },
+  {
+   "number": 7,
+   "arrow": 17
+  },
+  {
+   "number": 8,
+   "arrow": 13
+  },
+  {
+   "number": 9,
+   "arrow": 9
+  },
+  {
+   "number": 10,
+   "arrow": 1
+  },
+  {
+   "number": 11,
+   "arrow": 24
+  },
+  {
+   "number": 12,
+   "arrow": 15
+  },
+  {
+   "number": 13,
+   "arrow": 3
+  },
+  {
+   "number": 14,
+   "arrow": 22
+  },
+  {
+   "number": 15,
+   "arrow": 14
+  },
+  {
+   "number": 16,
+   "arrow": 6
+  },
+  {
+   "number": 17,
+   "arrow": 20
+  },
+  {
+   "number": 18,
+   "arrow": 12
+  },
+  {
+   "number": 19,
+   "arrow": 8
+  },
+  {
+   "number": 20,
+   "arrow": 18
+  },
+  {
+   "number": 21,
+   "arrow": 11
+  },
+  {
+   "number": 22,
+   "arrow": 7
+  },
+  {
+   "number": 23,
+   "arrow": 5
+  },
+  {
+   "number": 24,
+   "arrow": 19
+  },
+  {
+   "number": 25,
+   "arrow": 23
+  },
+  {
+   "number": 26,
+   "arrow": 16
+  },
+  {
+   "number": 27,
+   "arrow": 10
+  }
+ ]
+}

@@ -1,0 +1,1106 @@
+{
+ "retrieved": "2026-11-26",
+ "sds_url": "https://media.benjaminmoore.com/WebServices/prod/assets/production/datasheets/{folder}/{code}_SDS_EN.pdf",
+ "colorants": {
+  "B1": {
+   "name": "Thalo Blue",
+   "sds": "MSDS_0229/229B1",
+   "revised": "2025-04-17",
+   "sg": [
+    1.13,
+    1.18
+   ],
+   "pigments": [
+    {
+     "ci": "PB15",
+     "wt": [
+      10,
+      30
+     ]
+    }
+   ],
+   "extenders": [
+    {
+     "name": "wollastonite",
+     "wt": [
+      5,
+      10
+     ]
+    }
+   ]
+  },
+  "G1": {
+   "name": "Thalo Green",
+   "sds": "MSDS_0229/229G1",
+   "revised": "2025-04-17",
+   "sg": [
+    1.17,
+    1.21
+   ],
+   "pigments": [
+    {
+     "ci": "PG7",
+     "wt": [
+      5,
+      10
+     ]
+    },
+    {
+     "ci": "PG36",
+     "wt": [
+      5,
+      10
+     ]
+    }
+   ],
+   "extenders": [
+    {
+     "name": "kaolin",
+     "wt": [
+      5,
+      10
+     ]
+    }
+   ]
+  },
+  "M1": {
+   "name": "Magenta",
+   "sds": "MSDS_0229/229M1",
+   "revised": "2025-04-17",
+   "sg": [
+    1.05,
+    1.11
+   ],
+   "pigments": [],
+   "solids_wt": [
+    20,
+    30
+   ],
+   "extenders": [
+    {
+     "name": "kaolin",
+     "wt": [
+      1,
+      5
+     ]
+    }
+   ]
+  },
+  "O1": {
+   "name": "Orange",
+   "sds": "MSDS_0229/229O1",
+   "revised": null,
+   "sg": [
+    1.13,
+    1.18
+   ],
+   "pigments": [],
+   "solids_wt": [
+    45,
+    55
+   ],
+   "extenders": []
+  },
+  "R1": {
+   "name": "Red Toner",
+   "sds": "MSDS_0229/229R1",
+   "revised": "2025-04-17",
+   "sg": [
+    1.23,
+    1.27
+   ],
+   "pigments": [
+    {
+     "ci": "PR101",
+     "wt": [
+      5,
+      10
+     ]
+    }
+   ],
+   "extenders": [
+    {
+     "name": "kaolin",
+     "wt": [
+      10,
+      30
+     ]
+    }
+   ]
+  },
+  "R2": {
+   "name": "Organic Red",
+   "sds": "MSDS_0229/229R2",
+   "revised": "2025-04-17",
+   "sg": [
+    1.12,
+    1.17
+   ],
+   "pigments": [],
+   "solids_wt": [
+    10,
+    20
+   ],
+   "extenders": [
+    {
+     "name": "wollastonite",
+     "wt": [
+      1,
+      5
+     ]
+    },
+    {
+     "name": "fumed silica",
+     "wt": [
+      0.5,
+      1
+     ]
+    }
+   ]
+  },
+  "R3": {
+   "name": "Oxide Red",
+   "sds": "MSDS_0229/229R3",
+   "revised": null,
+   "sg": [
+    1.7,
+    2.0
+   ],
+   "pigments": [
+    {
+     "ci": "PR101",
+     "wt": [
+      30,
+      60
+     ]
+    }
+   ],
+   "extenders": []
+  },
+  "S1": {
+   "name": "Black",
+   "sds": "MSDS_0229/229S1",
+   "revised": "2025-04-18",
+   "sg": [
+    1.09,
+    1.13
+   ],
+   "pigments": [
+    {
+     "ci": "PBk7",
+     "wt": [
+      7,
+      13
+     ]
+    }
+   ],
+   "extenders": [
+    {
+     "name": "wollastonite",
+     "wt": [
+      1,
+      5
+     ]
+    },
+    {
+     "name": "fumed silica",
+     "wt": [
+      1,
+      5
+     ]
+    }
+   ]
+  },
+  "S2": {
+   "name": "Gray",
+   "sds": "MSDS_0229/229S2",
+   "revised": "2025-04-21",
+   "sg": [
+    1.15,
+    1.19
+   ],
+   "pigments": [
+    {
+     "ci": "PBk7",
+     "wt": [
+      0.5,
+      1
+     ]
+    }
+   ],
+   "extenders": [
+    {
+     "name": "kaolin",
+     "wt": [
+      10,
+      30
+     ]
+    }
+   ]
+  },
+  "W1": {
+   "name": "White",
+   "sds": "MSDS_0229/229W1",
+   "revised": "2025-04-21",
+   "sg": [
+    1.82,
+    1.86
+   ],
+   "pigments": [
+    {
+     "ci": "PW6",
+     "wt": [
+      30,
+      60
+     ]
+    }
+   ],
+   "extenders": [
+    {
+     "name": "amorphous silica",
+     "wt": [
+      1,
+      5
+     ]
+    },
+    {
+     "name": "aluminium hydroxide",
+     "wt": [
+      1,
+      5
+     ]
+    }
+   ]
+  },
+  "Y1": {
+   "name": "Organic Yellow (exterior)",
+   "sds": "MSDS_0229/229Y1",
+   "revised": "2025-04-21",
+   "sg": [
+    1.1,
+    1.14
+   ],
+   "pigments": [],
+   "solids_wt": [
+    35,
+    45
+   ],
+   "extenders": [
+    {
+     "name": "talc",
+     "wt": [
+      1,
+      5
+     ]
+    },
+    {
+     "name": "barium sulfate",
+     "wt": [
+      1,
+      5
+     ]
+    }
+   ]
+  },
+  "Y2": {
+   "name": "Organic Yellow (interior)",
+   "sds": "MSDS_0229/229Y2",
+   "revised": "2025-04-21",
+   "sg": [
+    1.07,
+    1.12
+   ],
+   "pigments": [],
+   "solids_wt": [
+    30,
+    40
+   ],
+   "extenders": []
+  },
+  "Y3": {
+   "name": "Oxide Yellow",
+   "sds": "MSDS_0229/229Y3",
+   "revised": "2025-04-21",
+   "sg": [
+    1.7,
+    1.75
+   ],
+   "pigments": [
+    {
+     "ci": "PY42",
+     "wt": [
+      30,
+      60
+     ]
+    }
+   ],
+   "extenders": []
+  }
+ },
+ "bases": {
+  "N548-1X": {
+   "name": "Regal Select Matte Base 1",
+   "sds": "MSDS_0548/N5481X",
+   "sg": [
+    1.35,
+    1.4
+   ],
+   "tio2_wt": [
+    15,
+    20
+   ],
+   "extenders": [
+    {
+     "name": "nepheline syenite",
+     "wt": [
+      10,
+      15
+     ]
+    },
+    {
+     "name": "calcined kaolin",
+     "wt": [
+      1,
+      5
+     ]
+    }
+   ],
+   "revised": null
+  },
+  "N548-2X": {
+   "name": "Regal Select Matte Base 2",
+   "sds": "MSDS_0548/N5482X",
+   "sg": [
+    1.23,
+    1.28
+   ],
+   "tio2_wt": [
+    5,
+    10
+   ],
+   "extenders": [
+    {
+     "name": "nepheline syenite",
+     "wt": [
+      10,
+      15
+     ]
+    },
+    {
+     "name": "calcined kaolin",
+     "wt": [
+      1,
+      5
+     ]
+    }
+   ]
+  },
+  "N548-3X": {
+   "name": "Regal Select Matte Base 3",
+   "sds": "MSDS_0548/N5483X",
+   "sg": [
+    1.23,
+    1.28
+   ],
+   "tio2_wt": [
+    1,
+    5
+   ],
+   "extenders": [
+    {
+     "name": "nepheline syenite",
+     "wt": [
+      20,
+      25
+     ]
+    }
+   ]
+  },
+  "N548-4X": {
+   "name": "Regal Select Matte Base 4",
+   "sds": "MSDS_0548/N5484X",
+   "sg": [
+    1.17,
+    1.22
+   ],
+   "tio2_wt": [
+    0,
+    0
+   ],
+   "extenders": [
+    {
+     "name": "nepheline syenite",
+     "wt": [
+      15,
+      20
+     ]
+    }
+   ]
+  },
+  "W096-4X": {
+   "name": "Regal Select Exterior Moorglo Soft Gloss Base 4",
+   "sds": "MSDS_0096/W0964X",
+   "revised": "2023-05-22",
+   "sg": [
+    1.06,
+    1.08
+   ],
+   "tio2_wt": [
+    0,
+    0
+   ],
+   "extenders": [],
+   "zinc_oxide_wt": [
+    1,
+    5
+   ]
+  },
+  "522-1X": {
+   "name": "Aura Interior Matte Base 1",
+   "sds": "MSDS_0522/5221X",
+   "revised": "2021-03-29",
+   "sg": [
+    1.36,
+    1.41
+   ],
+   "tio2_wt": [
+    20,
+    25
+   ],
+   "extenders": [
+    {
+     "name": "amorphous silica",
+     "wt": [
+      5,
+      10
+     ]
+    },
+    {
+     "name": "calcined kaolin",
+     "wt": [
+      1,
+      5
+     ]
+    },
+    {
+     "name": "diatomaceous earth",
+     "wt": [
+      1,
+      5
+     ]
+    },
+    {
+     "name": "limestone",
+     "wt": [
+      1,
+      5
+     ]
+    },
+    {
+     "name": "nepheline syenite",
+     "wt": [
+      1,
+      5
+     ]
+    }
+   ]
+  },
+  "522-2X": {
+   "name": "Aura Interior Matte Base 2",
+   "sds": "MSDS_0522/5222X",
+   "revised": "2021-03-29",
+   "sg": [
+    1.33,
+    1.38
+   ],
+   "tio2_wt": [
+    15,
+    20
+   ],
+   "extenders": [
+    {
+     "name": "nepheline syenite",
+     "wt": [
+      10,
+      15
+     ]
+    },
+    {
+     "name": "calcined kaolin",
+     "wt": [
+      1,
+      5
+     ]
+    },
+    {
+     "name": "amorphous silica",
+     "wt": [
+      1,
+      5
+     ]
+    }
+   ]
+  },
+  "524-2X": {
+   "name": "Aura Interior Eggshell Base 2 (2018 sheet)",
+   "sds_url": "https://media.benjaminmoore.com/WebServices/prod/assets/stage/datasheets/MSDS_0524/5242X_SDS_EN_08-02-2018.pdf",
+   "revised": "2018-08-02",
+   "sg": [
+    1.25,
+    1.29
+   ],
+   "tio2_wt": [
+    20,
+    20
+   ],
+   "extenders": [
+    {
+     "name": "amorphous silica",
+     "wt": [
+      5,
+      5
+     ]
+    }
+   ],
+   "note": "the sheet gives single figures (titanium dioxide 20, silica 5), read as those amounts"
+  },
+  "629-4X": {
+   "name": "Aura Exterior Flat Base 4",
+   "sds": "MSDS_0629/6294X",
+   "revised": "2020-03-26",
+   "sg": [
+    1.25,
+    1.31
+   ],
+   "tio2_wt": [
+    0,
+    0
+   ],
+   "extenders": [
+    {
+     "name": "nepheline syenite",
+     "wt": [
+      15,
+      20
+     ]
+    },
+    {
+     "name": "calcined kaolin",
+     "wt": [
+      1,
+      5
+     ]
+    },
+    {
+     "name": "barium sulfate",
+     "wt": [
+      1,
+      5
+     ]
+    },
+    {
+     "name": "diatomaceous earth",
+     "wt": [
+      1,
+      5
+     ]
+    }
+   ],
+   "zinc_oxide_wt": [
+    1,
+    5
+   ]
+  },
+  "127-1X": {
+   "name": "Color Samples Base 1",
+   "sds": "MSDS_0127/1271X",
+   "revised": "2020-10-14",
+   "sg": [
+    1.28,
+    1.32
+   ],
+   "tio2_wt": [
+    20,
+    25
+   ],
+   "extenders": [
+    {
+     "name": "calcined kaolin",
+     "wt": [
+      1,
+      5
+     ]
+    },
+    {
+     "name": "amorphous silica",
+     "wt": [
+      1,
+      5
+     ]
+    }
+   ]
+  }
+ },
+ "gennex_rules": {
+  "source": "Benjamin Moore, Best Practices for Retail Color Matching with the Gennex Waterborne Colorant System (2010-03-18), https://media.benjaminmoore.com/RetailServices/prod/colorx/BestPrac_RetColMat_WB_ENG.pdf",
+  "fill_oz_per_gallon": 128,
+  "most_colours": "up to three colorants plus white",
+  "first_choice": [
+   "Y3",
+   "R3",
+   "R1",
+   "S1",
+   "S2",
+   "W1"
+  ],
+  "tone": [
+   "B1",
+   "G1",
+   "M1"
+  ],
+  "when_needed": [
+   "Y1",
+   "Y2",
+   "R2",
+   "O1"
+  ],
+  "interior_yellow": "Y2",
+  "exterior_yellow": "Y1",
+  "avoid_together": [
+   [
+    "G1",
+    "O1"
+   ],
+   [
+    "G1",
+    "R2"
+   ],
+   [
+    "G1",
+    "Y1"
+   ],
+   [
+    "B1",
+    "O1"
+   ],
+   [
+    "B1",
+    "Y1"
+   ]
+  ]
+ },
+ "formula_totals_oz_per_gallon": {
+  "source": "Garaga garage-door colours for Benjamin Moore series 632, quart formulas scaled to a gallon, https://cmsgaraga.garaga.com/FAQ/BenjaminMooreCodes_ENG.pdf",
+  "1X": [
+   3.69,
+   3.77,
+   3.43,
+   4.75,
+   3.34
+  ],
+  "2X": [
+   10.06,
+   9.22
+  ],
+  "3X": [
+   10.88
+  ],
+  "4X": [
+   9.5,
+   17.88,
+   15.88,
+   14.75,
+   17.5,
+   11.0,
+   15.13
+  ]
+ },
+ "real_formulas": [
+  {
+   "number": "HC-134",
+   "name": "Tarrytown Green",
+   "variant": "General formula",
+   "product": "Aura Exterior Flat (629)",
+   "base": "629-4X",
+   "can_oz": 128,
+   "label": {
+    "Y3": [
+     5,
+     6
+    ],
+    "S1": [
+     3,
+     1
+    ],
+    "W1": [
+     1,
+     21
+    ],
+    "B1": [
+     4,
+     13
+    ]
+   },
+   "revised": "2007-06-20",
+   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual, screenshots of the formula book (PDF page 12)"
+  },
+  {
+   "number": "HC-134",
+   "name": "Tarrytown Green",
+   "variant": "Vinyl Select formula",
+   "product": "Aura Exterior Flat (629)",
+   "base": "629-4X",
+   "can_oz": 128,
+   "label": {
+    "Y3": [
+     2,
+     18
+    ],
+    "W1": [
+     1,
+     0
+    ],
+    "M1": [
+     3,
+     24
+    ],
+    "G1": [
+     7,
+     8
+    ]
+   },
+   "revised": "2009-01-06",
+   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual, screenshots of the formula book (PDF page 13)"
+  },
+  {
+   "number": "2074-40",
+   "name": "Lilac Pink",
+   "product": "Aura Interior Eggshell (524)",
+   "base": "524-2X",
+   "can_oz": 128,
+   "label": {
+    "W1": [
+     0,
+     8
+    ],
+    "M1": [
+     7,
+     3
+    ],
+    "R2": [
+     0,
+     10
+    ],
+    "G1": [
+     0,
+     11
+    ]
+   },
+   "revised": "2010-10-29",
+   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual, screenshots of the formula book (PDF page 6)"
+  },
+  {
+   "number": "AF-130",
+   "name": "Truffle",
+   "product": "Aura Interior Matte (522)",
+   "base": "522-2X",
+   "can_oz": 128,
+   "label": {
+    "Y3": [
+     4,
+     4
+    ],
+    "S1": [
+     0,
+     24
+    ],
+    "W1": [
+     3,
+     0
+    ],
+    "M1": [
+     0,
+     23
+    ]
+   },
+   "revised": "2010-10-28",
+   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual, screenshots of the formula book (PDF page 33)"
+  },
+  {
+   "number": "025",
+   "name": "Vivid Peach",
+   "product": "Aura Interior Matte (522)",
+   "base": "522-1X",
+   "can_oz": 32,
+   "label": {
+    "Y2": [
+     0,
+     9.75
+    ],
+    "O1": [
+     0,
+     6.375
+    ],
+    "R3": [
+     0,
+     5.375
+    ]
+   },
+   "revised": "2010-10-25",
+   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual, screenshots of the formula book (PDF page 57)"
+  },
+  {
+   "number": "AF-20",
+   "name": "Mascarpone",
+   "product": "Color Samples (127)",
+   "base": "127-1X",
+   "can_oz": 16,
+   "label": {
+    "Y3": [
+     0,
+     0.1875
+    ],
+    "Y2": [
+     0,
+     0.25
+    ],
+    "S2": [
+     0,
+     1.0
+    ],
+    "R1": [
+     0,
+     0.125
+    ]
+   },
+   "revised": "2012-05-09",
+   "source": "Benjamin Moore, Moore's COLORx Color Matching System & Prescription manual, screenshots of the formula book (PDF page 19)"
+  },
+  {
+   "number": "HC-184",
+   "name": "Cottage Red",
+   "product": "Regal Select Exterior Moorglo soft gloss (W096)",
+   "base": "W096-4X",
+   "can_oz": 128,
+   "label": {
+    "S1": [
+     1,
+     8
+    ],
+    "W1": [
+     0,
+     6
+    ],
+    "R2": [
+     1,
+     6
+    ],
+    "R3": [
+     0,
+     13
+    ]
+   },
+   "unit_note": "the source does not give the can size; read as a gallon, the COLORx default",
+   "source": "Bristol View Homeowners Association approved colours, https://bristolview.org/paint-colors.shtml"
+  }
+ ],
+ "product_page_bases_source": "Benjamin Moore Regal Select Matte product pages, referenceSKU field",
+ "product_page_bases": {
+  "014": {
+   "base": "N548-3X",
+   "reference_sku": "N5483X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-soft-glow-014/N548/ZWB100000002132970"
+  },
+  "041": {
+   "base": "N548-3X",
+   "reference_sku": "N5483X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-spoonful-of-sugar-041/N548/ZWB100000002132367"
+  },
+  "069": {
+   "base": "N548-3X",
+   "reference_sku": "N5483X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-golden-cherry-069/N548/ZWB100000002139643"
+  },
+  "151": {
+   "base": "N548-2X",
+   "reference_sku": "N5482X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-orange-froth-151/N548/ZWB100000002140478"
+  },
+  "165": {
+   "base": "N548-2X",
+   "reference_sku": "N5482X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-glowing-apricot-165/N548/ZWB100000002140837"
+  },
+  "1650": {
+   "base": "N548-3X",
+   "reference_sku": "N5483X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-stillwater-1650/N548/ZWB100000002140701"
+  },
+  "2128-10": {
+   "base": "N548-4X",
+   "reference_sku": "N5484X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-black-beauty-2128-10/N548/ZWB100000002130046"
+  },
+  "2133-10": {
+   "base": "N548-4X",
+   "reference_sku": "N5484X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-onyx-2133-10/N548/ZWB100000002132844"
+  },
+  "2157-30": {
+   "base": "N548-3X",
+   "reference_sku": "N5483X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-butterscotch-2157-30/N548/ZWB100000002138081"
+  },
+  "2158-20": {
+   "base": "N548-4X",
+   "reference_sku": "N5484X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-venetian-gold-2158-20/N548/ZWB100000002139815"
+  },
+  "244": {
+   "base": "N548-3X",
+   "reference_sku": "N5483X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-strathmore-manor-244/N548/ZWB100000002137813"
+  },
+  "329": {
+   "base": "N548-3X",
+   "reference_sku": "N5483X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-golden-orchards-329/N548/ZWB100000002131298"
+  },
+  "470": {
+   "base": "N548-1X",
+   "reference_sku": "N5481X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-par-four-470/N548/ZWB100000002140677"
+  },
+  "497": {
+   "base": "N548-4X",
+   "reference_sku": "N5484X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-shady-lane-497/N548/ZWB100000002136953"
+  },
+  "658": {
+   "base": "N548-3X",
+   "reference_sku": "N5483X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-neptune-green-658/N548/ZWB100000002134280"
+  },
+  "715": {
+   "base": "N548-1X",
+   "reference_sku": "N5481X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-in-your-eyes-715/N548/ZWB100000002135791"
+  },
+  "802": {
+   "base": "N548-2X",
+   "reference_sku": "N5482X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-san-francisco-bay-802/N548/ZWB100000002131146"
+  },
+  "869": {
+   "base": "N548-1X",
+   "reference_sku": "N5481X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-oxford-white-869/N548/ZWB100000002132536"
+  },
+  "CC-30": {
+   "base": "N548-1X",
+   "reference_sku": "N5481X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-oxford-white-cc-30/N548/ZWB100000002140487"
+  },
+  "CW-655": {
+   "base": "N548-1X",
+   "reference_sku": "N5481X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-greenhow-blue-cw-655/N548/ZWB100000002130222"
+  },
+  "HC-103": {
+   "base": "N548-3X",
+   "reference_sku": "N5483X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-cromwell-gray-hc-103/N548/ZWB100000002136991"
+  },
+  "HC-114": {
+   "base": "N548-2X",
+   "reference_sku": "N5482X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-saybrook-sage-hc-114/N548/ZWB100000002135474"
+  },
+  "HC-118": {
+   "base": "N548-2X",
+   "reference_sku": "N5482X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-sherwood-green-hc-118/N548/ZWB100000002140704"
+  },
+  "HC-134": {
+   "base": "N548-4X",
+   "reference_sku": "N5484X-001",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-gallon-tarrytown-green-hc-134/N548/ZWB100000002133309"
+  },
+  "HC-145": {
+   "base": "N548-2X",
+   "reference_sku": "N5482X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-van-courtland-blue-hc-145/N548/ZWB100000002135201"
+  },
+  "HC-154": {
+   "base": "N548-4X",
+   "reference_sku": "N5484X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-hale-navy-hc-154/N548/ZWB100000002131654"
+  },
+  "HC-155": {
+   "base": "N548-4X",
+   "reference_sku": "N5484X-001",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-gallon-newburyport-blue-hc-155/N548/ZWB100000002131803"
+  },
+  "HC-163": {
+   "base": "N548-3X",
+   "reference_sku": "N5483X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-duxbury-gray-hc-163/N548/ZWB100000002133489"
+  },
+  "HC-173": {
+   "base": "N548-1X",
+   "reference_sku": "N5481X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-edgecomb-gray-hc-173/N548/ZWB100000002131071"
+  },
+  "HC-180": {
+   "base": "N548-1X",
+   "reference_sku": "N5481X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-cliffside-gray-hc-180/N548/ZWB100000002138984"
+  },
+  "HC-21": {
+   "base": "N548-2X",
+   "reference_sku": "N5482X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-huntington-beige-hc-21/N548/ZWB100000002130741"
+  },
+  "HC-36": {
+   "base": "N548-1X",
+   "reference_sku": "N5481X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-hepplewhite-ivory-hc-36/N548/ZWB100000002137023"
+  },
+  "HC-93": {
+   "base": "N548-1X",
+   "reference_sku": "N5481X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-carrington-beige-hc-93/N548/ZWB100000002131478"
+  },
+  "OC-117": {
+   "base": "N548-1X",
+   "reference_sku": "N5481X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-simply-white-oc-117/N548/ZWB100000002139569"
+  },
+  "OC-138": {
+   "base": "N548-1X",
+   "reference_sku": "N5481X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-white-drifts-oc-138/N548/ZWB100000002132221"
+  },
+  "OC-141": {
+   "base": "N548-1X",
+   "reference_sku": "N5481X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-china-white-oc-141/N548/ZWB100000002133097"
+  },
+  "OC-17": {
+   "base": "N548-1X",
+   "reference_sku": "N5481X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-white-dove-oc-17/N548/ZWB100000002135940"
+  },
+  "OC-19": {
+   "base": "N548-1X",
+   "reference_sku": "N5481X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-seapearl-oc-19/N548/ZWB100000002132987"
+  },
+  "OC-51": {
+   "base": "N548-1X",
+   "reference_sku": "N5481X-004",
+   "page": "https://www.benjaminmoore.com/en-us/product/regal-select-waterborne-interior-paint-matte-1-quart-intense-white-oc-51/N548/ZWB100000002138569"
+  }
+ },
+ "label_units": "Each colorant line is whole ounces ('x') plus 32nds of an ounce, for the can size stated (COLORx manual; Penofin guide: 32 units = 1 ounce)."
+}
