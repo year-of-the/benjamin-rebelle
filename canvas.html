@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Paint</title>
+<link rel="stylesheet" href="app/style.css">
+</head>
+<body class="studio">
+<canvas id="film" class="film"></canvas>
+<canvas id="cursor" class="cursor"></canvas>
+<div id="tray" class="tray">
+  <div class="group" role="group" aria-label="Brushes">
+    <button type="button" data-brush="sash">Sash</button>
+    <button type="button" data-brush="flat">Flat</button>
+    <button type="button" data-brush="round">Round</button>
+  </div>
+  <div class="group cans">
+    <ul id="cans" class="canlist"></ul>
+    <div class="adder">
+      <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Open a can by name or number">
+      <ul id="suggestions" class="suggestions" hidden></ul>
+    </div>
+  </div>
+  <div class="group">
+    <button type="button" id="rinse">Rinse</button>
+    <button type="button" id="fan" aria-pressed="false">Fan</button>
+    <button type="button" id="fresh">Fresh canvas</button>
+    <a class="quiet" href="index.html">Mix</a>
+  </div>
+</div>
+<p id="note" class="note" hidden></p>
+<p id="timing" class="timing" hidden></p>
+<p id="missing" class="missing" hidden>The paint list has not been built on this computer yet. It is made from Benjamin Moore's published colours by running <code>make</code> in this folder.</p>
+<script src="app/physics.js"></script>
+<script src="data/model.js"></script>
+<script src="data/catalog.js"></script>
+<script src="app/search.js"></script>
+<script src="app/film.js"></script>
+<script src="app/brush.js"></script>
+<script src="app/canvas.js"></script>
+</body>
+</html>

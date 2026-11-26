@@ -25,3 +25,14 @@ test('a perfect white reflector shows as screen white and a screen colour surviv
 test('reading a spectrum back to absorption over scattering inverts the opaque-film reflectance the page uses', () => {
   for (const ks of [1e-3, 0.05, 0.7, 4, 60]) assert.ok(Math.abs(P.ksRatio(P.opaqueReflectance(ks, 1)) / ks - 1) < 1e-9, String(ks));
 });
+
+test('a coat laid over a background obeys Kubelka layering: two coats equal one of twice the thickness, and a thick coat reaches the opaque reflectance', () => {
+  for (const [K, S] of [[0.002, 0.6], [0.8, 0.05], [0.3, 0.3]]) {
+    for (const under of [0, 0.4, 0.95]) {
+      const two = P.coatReflectance(K * 20, S * 20, P.coatReflectance(K * 20, S * 20, under));
+      assert.ok(Math.abs(two - P.coatReflectance(K * 40, S * 40, under)) < 1e-12, `${K} ${S} ${under}`);
+      assert.ok(Math.abs(P.coatReflectance(K * 1e4, S * 1e4, under) - P.opaqueReflectance(K, S)) < 1e-9, `${K} ${S} ${under}`);
+    }
+  }
+  assert.ok(Math.abs(P.coatReflectance(0.5, 0, 0.8) - 0.8 * Math.exp(-1)) < 1e-12);
+});

@@ -11,8 +11,6 @@
   }
 
   const byNumber = new Map(catalog.paints.map((p) => [p.number, p]));
-  const fold = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const index = catalog.paints.map((p) => ({ p, key: fold(p.name) + ' ' + fold(p.number) }));
 
   let state = load();
 
@@ -34,15 +32,6 @@
   function recipeOf(item) {
     const p = byNumber.get(item.number);
     return { base: p.base, colorants: p.recipe };
-  }
-
-  function doubts(p) {
-    return [p.baseGuessed && 'base guessed', p.lessCertain && 'less certain', catalog.uncertainBases[p.base]].filter(Boolean);
-  }
-
-  function subLine(el, p) {
-    el.textContent = p.number;
-    for (const d of doubts(p)) el.append(' · ', Object.assign(document.createElement('span'), { className: 'doubt', textContent: d }));
   }
 
   function nameOf(item) {
@@ -69,7 +58,7 @@
       const n = nameOf(item);
       names.innerHTML = '<span class="name"></span><span class="sub"></span>';
       names.firstChild.textContent = n.title;
-      subLine(names.lastChild, n.paint);
+      globalThis.PaintSearch.subLine(names.lastChild, n.paint, catalog);
       const parts = document.createElement('span');
       parts.className = 'parts';
       const less = button('−', 'Fewer parts', () => setParts(idx, Math.max(0, round(item.parts - step(item.parts)))));
@@ -151,67 +140,14 @@
   }
 
   const search = $('search');
-  const sugg = $('suggestions');
-  let active = -1;
-  let found = [];
-
-  function suggest() {
-    const q = fold(search.value);
-    sugg.textContent = '';
-    active = -1;
-    if (!q) {
-      sugg.hidden = true;
-      return;
-    }
-    const starts = [];
-    const contains = [];
-    for (const e of index) {
-      const i = e.key.indexOf(q);
-      if (i === 0 || e.key.includes(' ' + q)) starts.push(e.p);
-      else if (i > 0) contains.push(e.p);
-      if (starts.length >= 12) break;
-    }
-    found = starts.concat(contains).slice(0, 12);
-    for (const [k, p] of found.entries()) {
-      const li = document.createElement('li');
-      li.innerHTML = '<span class="chip"></span><span class="name"></span><span class="sub"></span>';
-      li.firstChild.style.background = '#' + p.hex;
-      li.children[1].textContent = p.name;
-      subLine(li.children[2], p);
-      li.addEventListener('mousedown', (ev) => {
-        ev.preventDefault();
-        pick(k);
-      });
-      sugg.append(li);
-    }
-    sugg.hidden = !found.length;
-  }
-
-  function pick(k) {
-    const p = found[k];
-    if (!p) return;
-    add({ number: p.number, parts: 1 });
-    search.value = '';
-    suggest();
-    search.focus();
-  }
-
-  search.addEventListener('input', suggest);
-  search.addEventListener('blur', () => (sugg.hidden = true));
-  search.addEventListener('focus', suggest);
-  search.addEventListener('keydown', (ev) => {
-    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
-      ev.preventDefault();
-      if (!found.length) return;
-      active = (active + (ev.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length;
-      [...sugg.children].forEach((li, i) => li.classList.toggle('active', i === active));
-    } else if (ev.key === 'Enter') {
-      ev.preventDefault();
-      pick(active >= 0 ? active : 0);
-    } else if (ev.key === 'Escape') {
-      search.value = '';
-      suggest();
-    }
+  globalThis.PaintSearch.attach({
+    input: search,
+    list: $('suggestions'),
+    catalog,
+    onPick(p) {
+      add({ number: p.number, parts: 1 });
+      search.focus();
+    },
   });
 
   window.addEventListener('hashchange', () => {

@@ -243,6 +243,151 @@
     return appearance(filmReflectance(composition, model.materials, model.surface));
   }
 
+  const MICRONS_PER_MIL = 25.4;
+  const HIDING = { contrast: 0.98, dryMicrons: 1.6 * MICRONS_PER_MIL, chartWhite: 0.8, chartBlack: 0 };
+  const DARK = 0.02;
+  const ROUNDS = 20;
+
+  function coatReflectance(k, s, under) {
+    const b = Math.sqrt(k * k + 2 * k * s);
+    const v = b < 1e-4 ? 1 - (b * b) / 3 : Math.tanh(Math.min(b, 20)) / b;
+    return (v * (s - under * (k + s)) + under) / (v * (k + s - under * s) + 1);
+  }
+
+  function contrastRatio(film, perMicron, microns, surface, hiding = HIDING) {
+    const over = (chart) => {
+      const under = Math.max(0, unsaunderson(chart, surface));
+      const R = new Float64Array(N);
+      for (let i = 0; i < N; i++) R[i] = saunderson(coatReflectance(film.K[i] * perMicron * microns, film.S[i] * perMicron * microns, under), surface);
+      return reflectanceXYZ(R)[1];
+    };
+    return over(hiding.chartBlack) / over(hiding.chartWhite);
+  }
+
+  function scatteringPerMicron(white, surface, hiding = HIDING) {
+    let lo = 1e-4;
+    let hi = 1e3;
+    for (let i = 0; i < 80; i++) {
+      const mid = Math.sqrt(lo * hi);
+      if (contrastRatio(white, mid, hiding.dryMicrons, surface, hiding) < hiding.contrast) lo = mid;
+      else hi = mid;
+    }
+    return Math.sqrt(lo * hi);
+  }
+
+  function solve(A, b) {
+    const n = b.length;
+    const M = A.map((row, i) => [...row, b[i]]);
+    for (let c = 0; c < n; c++) {
+      let p = c;
+      for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      [M[c], M[p]] = [M[p], M[c]];
+      const d = M[c][c];
+      if (Math.abs(d) < 1e-300) return null;
+      for (let r = 0; r < n; r++) {
+        if (r === c) continue;
+        const f = M[r][c] / d;
+        if (f === 0) continue;
+        for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+      }
+    }
+    return M.map((row, i) => row[n] / row[i]);
+  }
+
+  function sampledXYZ(R, sampling) {
+    return sampling.weights.map((w) => w.reduce((a, v, i) => a + v * R[i], 0));
+  }
+
+  function spectralSampling(films, surface, count = 10) {
+    const set = [];
+    const add = (K, S) => {
+      const R = new Float64Array(N);
+      for (let i = 0; i < N; i++) R[i] = saunderson(opaqueReflectance(K[i], S[i]), surface);
+      const xyz = reflectanceXYZ(R);
+      set.push({ R, xyz, lab: xyzLab(xyz) });
+    };
+    for (const f of films) add(f.K, f.S);
+    let seed = 1;
+    const pick = () => films[Math.floor(((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296) * films.length)];
+    for (let t = 0, n = films.length >> 1; t < n; t++) {
+      const a = pick();
+      const b = pick();
+      add(a.K.map((v, i) => (v + b.K[i]) / 2), a.S.map((v, i) => (v + b.S[i]) / 2));
+    }
+    const gram = (w) => {
+      const G = Array.from({ length: N }, () => new Float64Array(N));
+      const C = [0, 1, 2].map(() => new Float64Array(N));
+      const T = [0, 0, 0];
+      set.forEach((it, k) => {
+        for (let i = 0; i < N; i++) {
+          const a = w[k] * it.R[i];
+          for (let j = i; j < N; j++) G[i][j] += a * it.R[j];
+          for (let c = 0; c < 3; c++) C[c][i] += a * it.xyz[c];
+        }
+        for (let c = 0; c < 3; c++) T[c] += w[k] * it.xyz[c] ** 2;
+      });
+      for (let i = 0; i < N; i++) for (let j = 0; j < i; j++) G[i][j] = G[j][i];
+      return { G, C, T };
+    };
+    const fit = (g, idx) => {
+      const A = idx.map((i) => idx.map((j) => g.G[i][j]));
+      let residual = 0;
+      const weights = [0, 1, 2].map((c) => {
+        const b = idx.map((i) => g.C[c][i]);
+        const x = solve(A, b) || b.map(() => 0);
+        residual += g.T[c] - x.reduce((a, v, i) => a + v * b[i], 0);
+        return x;
+      });
+      return { weights, residual: Number.isFinite(residual) ? residual : Infinity };
+    };
+    const improve = (g, idx) => {
+      let current = fit(g, idx).residual;
+      for (let moved = true; moved; ) {
+        moved = false;
+        for (let k = 0; k < idx.length; k++) {
+          for (let c = 0; c < N; c++) {
+            if (idx.includes(c)) continue;
+            const trial = idx.slice();
+            trial[k] = c;
+            trial.sort((a, b) => a - b);
+            const r = fit(g, trial).residual;
+            if (r < current * (1 - 1e-9)) {
+              current = r;
+              idx = trial;
+              moved = true;
+            }
+          }
+        }
+      }
+      return idx;
+    };
+    let w = set.map((it) => 1 / (it.xyz[1] + DARK));
+    let idx = Array.from({ length: count }, (_, i) => Math.round((i * (N - 1)) / (count - 1)));
+    let best = null;
+    for (let round = 0; round < ROUNDS; round++) {
+      const g = gram(w);
+      idx = improve(g, idx);
+      const { weights } = fit(g, idx);
+      const sampling = { weights };
+      const errors = set.map((it) => deltaE2000(xyzLab(sampledXYZ(idx.map((i) => it.R[i]), sampling)), it.lab));
+      const worst = Math.max(...errors);
+      if (!best || worst < best.worst) best = { indices: idx.slice(), weights, worst };
+      w = w.map((v, i) => v * (1 + 4 * (errors[i] / worst) ** 2));
+    }
+    return { indices: best.indices, wavelengths: best.indices.map((i) => WAVELENGTHS[i]), weights: best.weights.map((x) => Array.from(x)), worst: best.worst };
+  }
+
+  const GLSL = `
+float coatReflectance(float k, float s, float under) {
+  float b = sqrt(k * k + 2.0 * k * s);
+  float v = b < 1e-3 ? 1.0 - b * b / 3.0 : tanh(min(b, 20.0)) / b;
+  return (v * (s - under * (k + s)) + under) / (v * (k + s - under * s) + 1.0);
+}
+float saunderson(float r, vec2 surface) {
+  return surface.x + (1.0 - surface.x) * (1.0 - surface.y) * r / (1.0 - surface.y * r);
+}
+`;
+
   const api = {
     N,
     WAVELENGTHS,
@@ -271,6 +416,15 @@
     deltaE2000,
     appearance,
     predict,
+    MICRONS_PER_MIL,
+    HIDING,
+    coatReflectance,
+    contrastRatio,
+    scatteringPerMicron,
+    solve,
+    sampledXYZ,
+    spectralSampling,
+    GLSL,
   };
   root.PaintPhysics = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
