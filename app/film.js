@@ -4,6 +4,7 @@
   const NV = 2 + 2 * NW;
   const MAX_CLUMPS = 40;
   const MAX_FLOW_STEPS = 4;
+  const SCRATCH = 320;
 
   const LATEX = {
     volumeSolids: 0.43,
@@ -444,12 +445,13 @@ void main() {
 
   const STAMP = HEADER + CONTACT + `
 uniform sampler2D uRest;
+uniform ivec2 uOrigin;
 layout(location = 0) out uvec4 oWet0;
 layout(location = 1) out uvec4 oWet1;
 layout(location = 2) out uvec4 oWet2;
 
 void main() {
-  ivec2 p = ivec2(gl_FragCoord.xy);
+  ivec2 p = ivec2(gl_FragCoord.xy) + uOrigin;
   float c[NV];
   readWet(p, c);
   float H = dryHeight(p) + c[0] + c[1];
@@ -526,7 +528,6 @@ uniform vec2 uGrid;
 uniform vec2 uView;
 uniform float uDpr;
 uniform vec3 uLight;
-uniform float uRelief;
 uniform float uSpecular;
 uniform float uSheenTilt;
 uniform float uSheenWidth;
@@ -540,8 +541,12 @@ float encode(float c) {
 void main() {
   vec2 css = vec2(gl_FragCoord.x, uView.y - gl_FragCoord.y) / uDpr;
   vec2 uv = css / uGrid;
+  if (uv.x > 1.0 || uv.y > 1.0) {
+    o = vec4(0.553, 0.545, 0.525, 1.0);
+    return;
+  }
   vec4 c = texture(uColour, uv);
-  vec2 g = texture(uShape, uv).xy * uRelief;
+  vec2 g = texture(uShape, uv).xy;
   float shade = max(0.0, 1.0 - dot(g, uLight.xy) / uLight.z);
   vec2 tilt = -g - uSheenTilt * normalize(uLight.xy);
   float spec = c.a * uSpecular * exp(-dot(tilt, tilt) / (2.0 * uSheenWidth * uSheenWidth));
@@ -616,7 +621,7 @@ void main() {
       probe: program(PROBE),
     };
 
-    function texture(w, h, internal, format, type, filter) {
+    function texture(w, h, internal, filter) {
       const t = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texStorage2D(gl.TEXTURE_2D, 1, internal, w, h);
@@ -646,11 +651,12 @@ void main() {
     }
     const pressure = texture(W, H, gl.R32F);
     const flux = texture(W, H, gl.RG32F);
-    const colour = texture(W, H, gl.RGBA16F, null, null, gl.LINEAR);
-    const shape = texture(W, H, gl.RG16F, null, null, gl.LINEAR);
+    const colour = texture(W, H, gl.RGBA16F, gl.LINEAR);
+    const shape = texture(W, H, gl.RG16F, gl.LINEAR);
     const pressureTarget = target([pressure]);
     const fluxTarget = target([flux]);
     const colourTarget = target([colour, shape]);
+    const scratch = target([0, 1, 2].map(() => texture(SCRATCH, SCRATCH, gl.RGBA32UI)));
     const loads = [0, 1].map(() => {
       const t = [0, 1, 2, 3, 4, 5].map(() => texture(MAX_CLUMPS, 1, gl.RGBA32F));
       return { t, target: target(t) };
@@ -714,14 +720,16 @@ void main() {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
-    function blit(from, to, count, rect) {
+    function blit(from, to, count, rect, at) {
+      const dx = at ? at.x - rect.x0 : 0;
+      const dy = at ? at.y - rect.y0 : 0;
       gl.disable(gl.SCISSOR_TEST);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.f);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to.f);
       for (let i = 0; i < count; i++) {
         gl.readBuffer(gl.COLOR_ATTACHMENT0 + i);
         gl.drawBuffers(Array.from({ length: i + 1 }, (_, k) => (k === i ? gl.COLOR_ATTACHMENT0 + i : gl.NONE)));
-        gl.blitFramebuffer(rect.x0, rect.y0, rect.x1, rect.y1, rect.x0, rect.y0, rect.x1, rect.y1, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+        gl.blitFramebuffer(rect.x0, rect.y0, rect.x1, rect.y1, rect.x0 + dx, rect.y0 + dy, rect.x1 + dx, rect.y1 + dy, gl.COLOR_BUFFER_BIT, gl.NEAREST);
       }
       gl.drawBuffers(Array.from({ length: to.textures.length }, (_, k) => gl.COLOR_ATTACHMENT0 + k));
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -838,7 +846,6 @@ void main() {
       if (!box) return;
       touch(box);
       const s = states[cur];
-      const other = states[1 - cur];
       const cl = programs.clump;
       gl.useProgram(cl.p);
       bindState(cl, s);
@@ -849,8 +856,15 @@ void main() {
       bindState(st, s);
       setClumps(st, clumps, alpha);
       bindTexture(st, 'uRest', 12, loads[1 - load].t[5]);
-      draw(st, other.wetOnly, box);
-      blit(other.wetOnly, s.wetOnly, 3, box);
+      for (let y = box.y0; y < box.y1; y += SCRATCH)
+        for (let x = box.x0; x < box.x1; x += SCRATCH) {
+          const w = Math.min(SCRATCH, box.x1 - x);
+          const h = Math.min(SCRATCH, box.y1 - y);
+          gl.useProgram(st.p);
+          gl.uniform2i(st.loc('uOrigin'), x, y);
+          draw(st, scratch, { x0: 0, y0: 0, x1: w, y1: h }, SCRATCH, SCRATCH);
+          blit(scratch, s.wetOnly, 3, { x0: 0, y0: 0, x1: w, y1: h }, { x, y });
+        }
       load = 1 - load;
     }
 
@@ -910,7 +924,6 @@ void main() {
       gl.uniform1f(d.loc('uDpr'), view.dpr);
       const light = setup.light;
       gl.uniform3f(d.loc('uLight'), light.x, light.y, light.z);
-      gl.uniform1f(d.loc('uRelief'), setup.relief || 1);
       gl.uniform1f(d.loc('uSpecular'), setup.specular);
       gl.uniform1f(d.loc('uSheenTilt'), setup.sheen.tilt);
       gl.uniform1f(d.loc('uSheenWidth'), setup.sheen.width);

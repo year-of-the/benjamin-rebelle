@@ -23,7 +23,6 @@
   const cursorCanvas = $('cursor');
   const cursor = cursorCanvas.getContext('2d');
   const grid = { width: Math.ceil(Math.max(screen.width, innerWidth)), height: Math.ceil(Math.max(screen.height, innerHeight)) };
-  let force = null;
   let film = null;
 
   function build() {
@@ -36,7 +35,7 @@
       light: { x: -Math.cos(ELEVATION) * Math.SQRT1_2, y: -Math.cos(ELEVATION) * Math.SQRT1_2, z: Math.sin(ELEVATION) },
       specular: 0.4,
       sheen: { tilt: 0.07, width: 0.03 },
-      press: () => (force == null ? 1 : 0.5 + force),
+      press: () => (brush ? brush.press : 1),
     });
   }
 
@@ -157,14 +156,13 @@
   });
 
   const mm = (e) => [e.clientX * CELL_MM, e.clientY * CELL_MM];
-  const forceOf = (e) => (typeof e.webkitForce === 'number' && e.webkitForce > 0 ? Math.min(1, Math.max(0, (e.webkitForce - 1) / 2)) : e.pointerType === 'pen' ? e.pressure : null);
+  const pressOf = (e) => (typeof e.webkitForce === 'number' && e.webkitForce > 0 ? 1 + Math.min(1, Math.max(0, (e.webkitForce - 1) / 2)) : e.pointerType === 'pen' ? 2 * e.pressure : 1);
   let cursorDirty = true;
 
   filmCanvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     filmCanvas.setPointerCapture(e.pointerId);
-    force = forceOf(e);
-    brush.press = force == null ? 1 : 0.5 + force;
+    brush.press = pressOf(e);
     pointer = mm(e);
     queue.push(...brush.begin(pointer, CELL_MM));
     document.body.classList.add('busy');
@@ -176,11 +174,7 @@
     if (!brush.painting) return;
     const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     for (const c of events.length ? events : [e]) {
-      const f = forceOf(c);
-      if (f != null) {
-        force = f;
-        brush.press = 0.5 + f;
-      }
+      brush.press = pressOf(c);
       queue.push(...brush.move(mm(c), CELL_MM));
     }
   });
