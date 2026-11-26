@@ -5,6 +5,7 @@ const P = require('../app/physics.js');
 const A = require('./artist-paints.js');
 const C = require('./calibrate.js');
 const G = require('./gennex.js');
+const R = require('./recipes.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const CACHE = path.join(ROOT, '.cache');
@@ -23,7 +24,7 @@ function shipped(file, name) {
 
 const model = shipped('model.js', 'PAINT_MODEL');
 const catalog = shipped('catalog.js', 'PAINT_CATALOG');
-const { artist, search, loo, limits, reached, keep, strengths: shippedStrengths } = cache('model.json');
+const { artist, search, loo, limits, reached, different, keep, strengths: shippedStrengths } = cache('model.json');
 const catalogue = cache('catalogue.json');
 const bases = cache('bases.json');
 const sensitivity = cache('sensitivity.json');
@@ -31,9 +32,10 @@ const colours = read('bm_colors.json');
 const golden = read('golden.json');
 const byNumber = new Map(colours.map((c) => [c.number, c]));
 const paintOf = new Map(catalog.paints.map((p) => [p.number, p]));
-const BASES = Object.keys(facts.bases).filter((b) => b.startsWith(facts.line + '-')).sort();
-const lineName = facts.bases[BASES[0]].name.replace(/ Base.*$/, '');
-const baseName = (b) => facts.bases[b]?.name.replace(lineName + ' ', '') || b;
+const BASES = R.lineBases(facts);
+const lineName = R.lineName(facts);
+const baseName = (b) => R.baseName(facts, b);
+const unmarked = (p) => !p.baseGuessed && !p.lessCertain && !catalog.uncertainBases[p.base];
 const colorantName = (id) => `${id} (${facts.colorants[id].name.replace(/ \((.*)\)$/, ', $1')})`;
 
 function percentile(sorted, q) {
@@ -55,6 +57,7 @@ const asRecipe = (r) => ({ base: r.base, colorants: r.colorants });
 const half = (a, b, m = model) => P.predict(P.mixRecipes([{ recipe: a, parts: 1 }, { recipe: b, parts: 1 }]), m).lab;
 const nameOf = (number) => `${byNumber.get(number).name} ${number}`;
 const list = (items) => (items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1]);
+const numberKind = (n) => (n.match(/^[A-Z]+/) || [/^\d+-\d+$/.test(n) ? 'dashed' : 'plain'])[0];
 
 function family(lab) {
   const [L, a, b] = lab;
@@ -144,8 +147,15 @@ function physics() {
     const white = Math.round(100 * w[A.WHITE]);
     const ratio = (m.label.match(/\((\d+:\d+)\)/) || [])[1];
     const names = Object.keys(w).filter((n) => n !== A.WHITE && w[n] > 0);
-    return { ...m, white, title: `${names.join(' + ')} ${ratio}`, whiteText: white ? `${white}% white` : 'no white' };
+    return { ...m, white, names, title: `${names.join(' + ')} ${ratio}`, whiteText: white ? `${white}% white` : 'no white' };
   });
+  const tints = read('okumura_tints.json');
+  const hue = (n) => {
+    const t = [...tints[n]].sort((a, b) => b.concentration - a.concentration)[0];
+    return family(P.lchLab(t.L, t.C, t.h)).replace(/^(deep|palest) /, '').replace(/s$/, '');
+  };
+  const worst = [...mixtures].sort((a, b) => b.dE - a.dE)[0];
+  const sameKind = (m) => m.names.join('+') === worst.names.join('+') && !m.white === !worst.white;
   const tinted = mixtures.filter((m) => m.white > 0);
   const untinted = mixtures.filter((m) => m.white === 0);
   const thesis = stats(mixtures.map((m) => m.thesisDE));
@@ -155,9 +165,10 @@ function physics() {
     all: stats(mixtures.map((m) => m.dE)),
     tinted: stats(tinted.map((m) => m.dE)),
     untinted: stats(untinted.map((m) => m.dE)),
-    worst: [...mixtures].sort((a, b) => b.dE - a.dE)[0],
+    worst,
+    worstKind: { hues: worst.names.map(hue), white: worst.white, ...stats(mixtures.filter(sameKind).map((m) => m.dE)), others: stats(mixtures.filter((m) => !sameKind(m)).map((m) => m.dE)) },
     thesis,
-    heldOut: stats(heldOutTints(read('okumura_tints.json'))),
+    heldOut: stats(heldOutTints(tints)),
     readback: Math.max(Math.abs(thesis.mean - pub.mean), ...pub.worst.map(([n, v]) => Math.abs(mixtures.find((m) => m.number === n).thesisDE - v))),
     paints: [...new Set(mixtures.flatMap((m) => m.title.split(' + ').map((t) => t.replace(/ \d+:\d+$/, ''))))],
   };
@@ -197,10 +208,14 @@ function baseGuess() {
   const unread = new Set(bases.unread);
   const noPage = guessed.filter((p) => !unread.has(p.number) && !bases.unmodelled[p.number]);
   const prefix = {};
-  for (const p of noPage) {
-    const k = (p.number.match(/^[A-Z]+/) || ['number only'])[0];
-    prefix[k] = (prefix[k] || 0) + 1;
+  for (const p of noPage) (prefix[numberKind(p.number)] ||= { kind: numberKind(p.number), example: p.number, n: 0 }).n += 1;
+  const kinds = {};
+  for (const n of [...Object.keys(bases.pages), ...bases.unread]) {
+    const k = (kinds[numberKind(n)] ||= { kind: numberKind(n), example: n, read: 0, n: 0 });
+    k.n += 1;
+    if (bases.pages[n]) k.read += 1;
   }
+  const coverage = Object.values(kinds).sort((a, b) => b.read / b.n - a.read / a.n);
   const dates = Object.values(bases.pages).map((p) => p.retrieved).sort();
   const share = {};
   for (const n of known) share[bases.known[n]] = (share[bases.known[n]] || 0) + 1;
@@ -210,7 +225,9 @@ function baseGuess() {
     unmodelledBases: [...new Set(Object.values(bases.unmodelled))],
     guessed: guessed.length,
     unread: unread.size,
+    read: Object.keys(bases.pages).length,
     samplePages: bases.samplePages,
+    coverage,
     noPage: noPage.length,
     total: catalog.paints.length,
     neighbours: bases.neighbours,
@@ -221,7 +238,7 @@ function baseGuess() {
     darker: wrong.filter((r) => r.off > 0).length,
     effect: stats(effect.map((x) => x.dE)),
     worstEffect: [...effect].sort((a, b) => b.dE - a.dE).slice(0, 3),
-    prefix: Object.entries(prefix).sort((a, b) => b[1] - a[1]),
+    prefix: Object.values(prefix).sort((a, b) => b.n - a.n),
     dates: [dates[0], dates[dates.length - 1]],
     share,
   };
@@ -229,21 +246,21 @@ function baseGuess() {
 
 function recipeSpread() {
   const out = {};
-  for (const partnerNumber of sensitivity.partners) {
-    const partner = recipeOf(paintOf.get(partnerNumber));
-    const groups = { published: [], guessed: [] };
-    const byBase = {};
-    const deepAmount = [];
-    for (const e of uniqueEntries(catalogue.entries)) {
-      if (e.colour.number === partnerNumber) continue;
-      const shown = half(recipeOf(paintOf.get(e.colour.number)), partner);
-      const alts = [...e.result.plausible, ...e.result.variants];
-      const spread = alts.reduce((w, a) => Math.max(w, P.deltaE2000(half(asRecipe(a), partner), shown)), 0);
-      if (e.published && e.base === BASES[BASES.length - 1]) deepAmount.push(e.result.variants.filter((v) => v.scale).reduce((w, a) => Math.max(w, P.deltaE2000(half(asRecipe(a), partner), shown)), 0));
-      groups[e.published ? 'published' : 'guessed'].push(spread);
-      if (e.published) (byBase[e.base] ||= []).push(spread);
-    }
-    out[partnerNumber] = { published: stats(groups.published), guessed: groups.guessed.length ? stats(groups.guessed) : null, byBase: Object.fromEntries(BASES.filter((b) => byBase[b]).map((b) => [b, stats(byBase[b])])), deepAmount: stats(deepAmount.length ? deepAmount : [0]) };
+  const entries = uniqueEntries(catalogue.entries);
+  for (const n of sensitivity.partners) {
+    const rows = entries.filter((e) => e.spread[n]).map((e) => ({ ...e.spread[n], e, p: paintOf.get(e.colour.number) }));
+    const of = (list, k) => (list.length ? stats(list.map((r) => r[k])) : null);
+    const published = rows.filter((r) => r.e.published);
+    out[n] = {
+      published: of(published, 'any'),
+      guessed: of(rows.filter((r) => !r.e.published), 'any'),
+      byBase: Object.fromEntries(BASES.map((b) => [b, of(published.filter((r) => r.e.base === b), 'any')]).filter(([, v]) => v)),
+      unmarked: of(rows.filter((r) => unmarked(r.p)), 'inBase'),
+      uncertain: Object.fromEntries(Object.keys(catalog.uncertainBases).map((b) => {
+        const marked = rows.filter((r) => r.p.base === b);
+        return [b, { ...of(marked, 'inBase'), amount: of(marked, 'amount').median }];
+      })),
+    };
   }
   return out;
 }
@@ -287,7 +304,7 @@ function floor() {
 
 function flags() {
   const less = catalog.paints.filter((p) => p.lessCertain);
-  return { less: less.length, about: describe(less.map((p) => P.hexLab(p.hex))) };
+  return { less: less.length, lessGuessed: less.filter((p) => p.baseGuessed).length, about: describe(less.map((p) => P.hexLab(p.hex))) };
 }
 
 function pair(a, b, caption) {
@@ -309,7 +326,7 @@ function account(r) {
   const sp = spread[dove];
   const st = strength.out[dove];
   const deepBase = BASES[BASES.length - 1];
-  const deepSpread = sp.byBase[deepBase];
+  const wk = phys.worstKind;
   const thin = real.groups.filter((g) => g.colours.length > 0 && g.colours.length <= 2);
   const k1 = search.choice.k1;
   const undisclosed = (many) => Object.entries(facts.colorants).filter(([id, c]) => !c.pigments.length && (G.CANDIDATES[id].length > 1) === many).map(([id]) => `${colorantName(id)} as ${model.materials[id].pigments.join(' + ')}`);
@@ -319,19 +336,24 @@ function account(r) {
 
   const trust = [];
   if (guess.guessed) trust.push(`<li>a paint says <span class="doubt">base guessed</span>: the guess is right ${pct(guess.exact, guess.n)} of the time, and a wrong base moves its mixes about ${f1(guess.effect.median)}, up to ${f1(guess.effect.max)};</li>`);
-  if (flag.less) trust.push(`<li>a paint says <span class="doubt">less certain</span>: the model cannot make its colour in its real base with a normal amount of colorant${flag.about.text ? ` (mostly ${flag.about.text})` : ''};</li>`);
-  if (deepSpread && deepSpread.median > 2 * sp.published.median) trust.push(`<li>the mix has a deep colour from ${baseName(deepBase)}: its recipe is much less certain${sp.deepAmount.median >= deepSpread.median / 2 ? ', mostly because how much colorant those cans hold is not published' : ''}, which could move mixes about ${f1(deepSpread.median)};</li>`);
+  const lessNotes = [flag.about.text && `mostly ${flag.about.text}`, flag.lessGuessed && `for ${flag.lessGuessed} of the ${flag.less}, that base is a guess`].filter(Boolean);
+  if (flag.less) trust.push(`<li>a paint says <span class="doubt">less certain</span>: the model cannot make its colour in the base it is given with a normal amount of colorant${lessNotes.length ? ` (${lessNotes.join('; ')})` : ''};</li>`);
+  for (const [b, name] of Object.entries(catalog.uncertainBases)) {
+    const u = sp.uncertain[b];
+    trust.push(`<li>a paint says <span class="doubt">${esc(name)}</span>: its recipe is much less certain${u.amount >= u.median / 2 ? `, mostly because the colour of a ${esc(name)} paint does not show how much colorant it holds` : ''}, which could move its mixes about ${f1(u.median)}${u.median >= different ? ', a different paint' : ''};</li>`);
+  }
+  trust.push(`<li>you mix ${wk.white ? `${list(wk.hues)} with white` : `${list(wk.hues.map((h) => `strong ${h}`))} with no white`}: ${wk.n === 1 ? `the one such artist-paint mix was off by ${f1(wk.max)}` : `all ${wk.n} such artist-paint mixes were off by ${f1(wk.min)} to ${f1(wk.max)}`}${wk.others.max < wk.min ? `, and no other by more than ${f1(wk.others.max)}` : ''};</li>`);
   trust.push(`<li>the mix has ${st.about.text || 'the paints most sensitive to colorant strength'}: the colorant strengths rest on only ${real.rows.length} real formulas, which can move a mix up to ${f1(st.max)};</li>`);
   trust.push(`<li>your screen is not calibrated.</li>`);
 
   const short = `<section class="answer">
-<p>Nobody has measured a real mix of Benjamin Moore paint. On ${phys.all.n} measured mixes of artist acrylics, the physics this page uses lands</p>
+<p>No measurement of a real mix of Benjamin Moore paint was found, so no mix here has been checked against real paint. Below are the parts that could be measured; real mixes could be further off than any of them.</p>
 <ul class="close">
-<li><b>with white:</b> half within ${f1(phys.tinted.median)}, 9 in 10 within ${f1(phys.tinted.p90)};</li>
-<li><b>strong colours, no white:</b> half within ${f1(phys.untinted.median)}, worst ${f1(phys.untinted.max)}.</li>
+<li><b>The physics,</b> on ${phys.all.n} measured mixes of artist acrylics: with white, half within ${f1(phys.tinted.median)}, 9 in 10 within ${f1(phys.tinted.p90)}; strong colours with no white, half within ${f1(phys.untinted.median)}, worst ${f1(phys.untinted.max)}.</li>
+<li><b>The only ${real.rows.length} real Benjamin Moore formulas found,</b> worked out by this page: ${f1(held.min)} to ${f1(held.max)} from the colour Benjamin Moore publishes.</li>
+<li><b>Not knowing each paint's exact recipe,</b> for a paint with no mark beside its number: a typical mix with ${doveName} could move by ${f1(sp.unmarked.median)}, 1 in 10 by over ${f1(sp.unmarked.p90)}.</li>
 </ul>
-<p>Each paint's exact recipe is unknown too. That could move a typical mix with ${doveName} by ${f1(sp.published.median)}, and 1 in 10 by over ${f1(sp.published.p90)}.</p>
-<p class="scale">Under 1: hard to see side by side. 2: a careful eye sees it. 5 and up: a different paint.</p>
+<p class="scale">Under 1: hard to see side by side. 2: a careful eye sees it. ${different} and up: a different paint.</p>
 <h2>Trust it less when</h2>
 <ul class="trust">${trust.join('')}</ul>
 </section>`;
@@ -370,9 +392,12 @@ ${cat.heavy.n ? `<li>${cat.heavy.n === 1 ? 'The one that needs' : `The ${cat.hea
 </ul>
 <p>Paints that fail are marked <span class="doubt">less certain</span> on the mixing page.</p>`;
 
-  const prefixText = guess.prefix.slice(0, 4).map(([k, n]) => `${n} ${k === 'number only' ? 'with plain numbers' : `numbered ${k}`}`).join(', ');
+  const kindName = (k) => (k.kind === 'plain' ? 'with plain numbers' : k.kind === 'dashed' ? `numbered like ${k.example}` : `numbered ${k.kind}`);
+  const prefixText = guess.prefix.slice(0, 4).map((k) => `${k.n} ${kindName(k)}`).join(', ');
+  const [most, least] = [guess.coverage[0], guess.coverage[guess.coverage.length - 1]];
+  const coverText = most.read / most.n - least.read / least.n < 0.2 ? `They cover ${pct(least.read, least.n)} to ${pct(most.read, most.n)} of each kind of colour number.` : `They cover ${pct(most.read, most.n)} of paints ${kindName(most)} but only ${pct(least.read, least.n)} of those ${kindName(least)}.`;
   const shareText = BASES.map((b) => `${baseName(b)} ${guess.share[b] || 0}`).join(', ');
-  const baseBody = `<p>${guess.published} paints take their base from Benjamin Moore's ${lineName} product pages, read ${pageDates} (${shareText}).${guess.unmodelled ? ` ${guess.unmodelled} more pages name a base this model does not describe (${list(guess.unmodelledBases)}).` : ''}${guess.unread ? ` Another ${guess.unread} paints have a page this build has not read: it reads a sample of ${guess.samplePages} pages spread across the catalogue, and keeps every page it has ever read.` : ''}${guess.noPage ? ` ${guess.noPage} have no ${lineName} page (${prefixText}).` : ''} The ${guess.guessed} paints without a published base get the base most of the ${guess.neighbours} nearest colours with a published base use.</p>
+  const baseBody = `<p>${guess.published} paints take their base from Benjamin Moore's ${lineName} product pages, read ${pageDates} (${shareText}).${guess.unmodelled ? ` ${guess.unmodelled} more pages name a base this model does not describe (${list(guess.unmodelledBases)}).` : ''}${guess.unread ? ` This build has read ${guess.read} of the ${guess.read + guess.unread} pages${guess.samplePages ? ` (a first build reads an even sample of ${guess.samplePages}, and every page read on this computer is kept)` : ''}. ${coverText}` : ''}${guess.noPage ? ` ${guess.noPage} have no ${lineName} page (${prefixText}).` : ''} The ${guess.guessed} paints without a published base get the base most of the ${guess.neighbours} nearest colours with a published base use.</p>
 <ul>
 <li>Tried blind on the ${guess.n} paints whose base is known, the guess is right ${guess.exact} times (${pct(guess.exact, guess.n)}) and one base off ${guess.oneOff} times (${guess.lighter} towards a whiter base, ${guess.darker} towards a deeper one).</li>
 <li>Where it was wrong, mixing half and half with ${doveName} lands a median of ${f1(guess.effect.median)} away from the mix in the right base, 1 in 10 more than ${f1(guess.effect.p90)}, at most ${f1(guess.effect.max)} (${list(guess.worstEffect.map((x) => esc(nameOf(x.number))))}).</li>

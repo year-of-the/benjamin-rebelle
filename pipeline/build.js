@@ -5,7 +5,7 @@ const A = require('./artist-paints.js');
 const G = require('./gennex.js');
 const C = require('./calibrate.js');
 const { runJobs } = require('./parallel.js');
-const { lineBases } = require('./recipes.js');
+const { lineBases, baseName } = require('./recipes.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const CACHE = path.join(ROOT, '.cache');
@@ -21,6 +21,7 @@ const REACHED = 1.0;
 const KEEP = 8;
 const SENSITIVITY_EVERY = 12;
 const PARTNERS = ['OC-17', 'HC-154'];
+const DIFFERENT = 5;
 const BASES = lineBases(facts);
 const LIMITS = C.colorantLimits(facts);
 const DEEP = LIMITS[C.baseType(BASES[BASES.length - 1])];
@@ -182,17 +183,41 @@ async function strengthSensitivity(artist, golden, choice, loo, catalogue) {
   return { every: SENSITIVITY_EVERY, sample: sample.map((e) => e.colour.number), partners: PARTNERS, runs };
 }
 
+function recipeSpreads(model, catalogue) {
+  const recipe = (r) => ({ base: r.base, colorants: r.colorants });
+  const half = (a, b) => P.predict(P.mixRecipes([{ recipe: a, parts: 1 }, { recipe: b, parts: 1 }]), model).lab;
+  const chosen = new Map(catalogue.entries.map((e) => [e.colour.number, e.result.chosen]));
+  for (const e of catalogue.entries) {
+    e.spread = {};
+    for (const n of PARTNERS) {
+      if (n === e.colour.number) continue;
+      const partner = recipe(chosen.get(n));
+      const shown = half(recipe(e.result.chosen), partner);
+      const worst = (alts) => alts.reduce((w, a) => Math.max(w, P.deltaE2000(half(recipe(a), partner), shown)), 0);
+      const own = e.result.variants.filter((v) => !v.neighbour);
+      e.spread[n] = { inBase: worst([...e.result.plausible, ...own]), amount: worst(own.filter((v) => v.scale)), any: worst([...e.result.plausible, ...e.result.variants]) };
+    }
+  }
+}
+
+function uncertainBases(catalogue) {
+  const byBase = {};
+  for (const e of catalogue.entries) if (e.spread[PARTNERS[0]]) (byBase[e.result.chosen.base] ||= []).push(e.spread[PARTNERS[0]].inBase);
+  const median = (v) => [...v].sort((a, b) => a - b)[v.length >> 1];
+  return Object.fromEntries(Object.entries(byBase).filter(([, v]) => median(v) >= DIFFERENT).map(([b]) => [b, baseName(facts, b)]));
+}
+
 function writeApp(model, choice, catalogue) {
   const paints = catalogue.entries.map((e) => {
     const r = e.result.chosen;
-    const p = { number: e.colour.number, name: e.colour.name, hex: e.colour.hex, lrv: e.colour.lrv, base: r.base, recipe: r.colorants };
+    const p = { number: e.colour.number, name: e.colour.name, hex: e.colour.hex, base: r.base, recipe: r.colorants };
     if (!e.published) p.baseGuessed = true;
     if (r.dE > REACHED || r.total > capOf(r.base)) p.lessCertain = true;
     return p;
   });
   fs.mkdirSync(path.join(ROOT, 'data'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'data', 'model.js'), 'globalThis.PAINT_MODEL = ' + JSON.stringify({ ...model, choice }) + ';\n');
-  fs.writeFileSync(path.join(ROOT, 'data', 'catalog.js'), 'globalThis.PAINT_CATALOG = ' + JSON.stringify({ paints }) + ';\n');
+  fs.writeFileSync(path.join(ROOT, 'data', 'catalog.js'), 'globalThis.PAINT_CATALOG = ' + JSON.stringify({ paints, uncertainBases: uncertainBases(catalogue) }) + ';\n');
 }
 
 async function main() {
@@ -221,9 +246,10 @@ async function main() {
   const model = C.shippedModel(C.modelWith(artist, golden, facts, search.choice, strengths));
   const catalogue = await inferCatalogue(model, colours, known, guess.guesses, guess.blind);
   const sensitivity = await strengthSensitivity(artist, golden, search.choice, loo, catalogue);
+  recipeSpreads(model, catalogue);
   writeApp(model, search.choice, catalogue);
   fs.writeFileSync(path.join(CACHE, 'catalogue.json'), JSON.stringify(catalogue));
-  fs.writeFileSync(path.join(CACHE, 'model.json'), JSON.stringify({ artist, search, strengths, loo, limits: LIMITS, reached: REACHED, keep: KEEP, deepScales: DEEP_SCALES }));
+  fs.writeFileSync(path.join(CACHE, 'model.json'), JSON.stringify({ artist, search, strengths, loo, limits: LIMITS, reached: REACHED, different: DIFFERENT, keep: KEEP, deepScales: DEEP_SCALES }));
   fs.writeFileSync(path.join(CACHE, 'bases.json'), JSON.stringify({ known, unmodelled, pages, unread, samplePages, ...guess }));
   fs.writeFileSync(path.join(CACHE, 'sensitivity.json'), JSON.stringify(sensitivity));
   log('done');

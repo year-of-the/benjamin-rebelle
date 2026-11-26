@@ -10,6 +10,14 @@ function lineBases(facts) {
   return Object.keys(facts.bases).filter((b) => b.startsWith(facts.line + '-')).sort();
 }
 
+function lineName(facts) {
+  return facts.bases[lineBases(facts)[0]].name.replace(/ Base.*$/, '');
+}
+
+function baseName(facts, base) {
+  return facts.bases[base]?.name.replace(lineName(facts) + ' ', '') || base;
+}
+
 function createSolver(model, facts, options = {}) {
   const rules = facts.gennex_rules;
   const cost = {};
@@ -135,4 +143,4 @@ function createSolver(model, facts, options = {}) {
   return { fitSet, candidates, choose, inBase, plausible, typical, labOf, sets: allSets };
 }
 
-module.exports = { createSolver, lineBases, INTERIOR };
+module.exports = { createSolver, lineBases, lineName, baseName, INTERIOR };

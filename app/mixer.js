@@ -37,7 +37,7 @@
   }
 
   function doubts(p) {
-    return [p.baseGuessed && 'base guessed', p.lessCertain && 'less certain'].filter(Boolean);
+    return [p.baseGuessed && 'base guessed', p.lessCertain && 'less certain', catalog.uncertainBases[p.base]].filter(Boolean);
   }
 
   function subLine(el, p) {
@@ -104,7 +104,7 @@
     swatch.classList.remove('empty');
     $('swatch-note').textContent = '';
     const mix = P.predict(P.mixRecipes(live.map((i) => ({ recipe: recipeOf(i), parts: i.parts }))), model);
-    swatch.style.background = mix.hex;
+    swatch.style.background = live.length === 1 ? swatchOf(live[0]) : mix.hex;
     const total = live.reduce((a, i) => a + i.parts, 0);
     for (const i of live) {
       const seg = document.createElement('span');
@@ -113,7 +113,7 @@
       seg.title = nameOf(i).title + ': ' + i.parts + ' of ' + total + ' parts';
       bar.append(seg);
     }
-    $('readout').textContent = 'Light reflectance about ' + mix.lrv.toFixed(0) + (mix.clipped ? ' · more vivid than this screen can show' : '');
+    $('readout').textContent = mix.clipped ? 'More vivid than this screen can show' : '';
   }
 
   function step(v) {

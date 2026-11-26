@@ -2,7 +2,7 @@
 
 Mix Benjamin Moore paints on screen the way the real cans would mix. [EXP: 2027-02-26]
 
-- `index.html`: the mixing page. Open it in any browser; it needs no server and no internet. A paint marked "base guessed" or "less certain" has mixes that deserve less trust. [EXP: 2027-02-26]
+- `index.html`: the mixing page. Open it in any browser; it needs no server and no internet. A paint with a mark beside its number, such as "base guessed", has mixes that deserve less trust; the evidence page says what each mark means. [EXP: 2027-06-01]
 - `evidence.html`: how close the mixes are to real paint, when to trust them less, and what that rests on. `make` writes it from the data, so its figures always match the paints the mixing page uses. [EXP: 2027-02-26]
 
 ## Building the data
