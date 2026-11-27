@@ -383,6 +383,13 @@ float coatReflectance(float k, float s, float under) {
   float v = b < 1e-3 ? 1.0 - b * b / 3.0 : tanh(min(b, 20.0)) / b;
   return (v * (s - under * (k + s)) + under) / (v * (k + s - under * s) + 1.0);
 }
+float opaqueReflectance(float k, float s) {
+  float a = k / max(s, 1e-12);
+  return 1.0 + a - sqrt(a * a + 2.0 * a);
+}
+float ksRatio(float r) {
+  return (1.0 - r) * (1.0 - r) / (2.0 * max(r, 1e-6));
+}
 float saunderson(float r, vec2 surface) {
   return surface.x + (1.0 - surface.x) * (1.0 - surface.y) * r / (1.0 - surface.y * r);
 }

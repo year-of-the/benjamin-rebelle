@@ -150,7 +150,7 @@ float surfaceHeight(ivec2 p) {
   return dryHeight(p) + wetThickness(p);
 }
 
-void readDry(ivec2 p, out float R[NW], out float height, out float setWater, out float setSolids) {
+void readDry(ivec2 p, out float R[NW], out float height, out float setWater, out float setSolids, out float setScatter) {
   uvec4 a = texelFetch(uDry0, p, 0);
   uvec4 b = texelFetch(uDry1, p, 0);
   uint q[5] = uint[5](a.x, a.y, a.z, a.w, b.x);
@@ -161,18 +161,22 @@ void readDry(ivec2 p, out float R[NW], out float height, out float setWater, out
   }
   setWater = uintBitsToFloat(b.y);
   height = uintBitsToFloat(b.z);
-  setSolids = uintBitsToFloat(b.w);
+  vec2 setPair = unpackHalf2x16(b.w);
+  setSolids = setPair.x;
+  setScatter = setPair.y;
 }
 
-void packDry(float R[NW], float height, float setWater, float setSolids, ivec2 p, out uvec4 a, out uvec4 b) {
+void packDry(float R[NW], float height, float setWater, float setSolids, float setScatter, ivec2 p, out uvec4 a, out uvec4 b) {
   uint q[5];
   uint seed = hashu(uint(p.y) * 2246822519u ^ hashu(uint(p.x) + uSalt * 3u));
   for (int i = 0; i < 5; i++) {
     seed = hashu(seed + uint(i));
     q[i] = packHalf2x16(vec2(quantum(R[2 * i], float(seed & 0xffffu) / 65536.0), quantum(R[2 * i + 1], float(seed >> 16) / 65536.0)));
   }
+  seed = hashu(seed + 7u);
+  uint setPair = packHalf2x16(vec2(quantum(setSolids, float(seed & 0xffffu) / 65536.0), quantum(setScatter, float(seed >> 16) / 65536.0)));
   a = uvec4(q[0], q[1], q[2], q[3]);
-  b = uvec4(q[4], floatBitsToUint(max(setWater, 0.0)), floatBitsToUint(height), floatBitsToUint(max(setSolids, 0.0)));
+  b = uvec4(q[4], floatBitsToUint(max(setWater, 0.0)), floatBitsToUint(height), setPair);
 }
 `;
 
@@ -217,7 +221,7 @@ void main() {
   float primer = uPrimerMicrons + 0.5 * (0.5 * uWeaveMicrons - bare);
   float R[NW];
   for (int i = 0; i < NW; i++) R[i] = coatReflectance(uPrimerK[i] * primer, uPrimerS[i] * primer, uCotton[i]);
-  packDry(R, bare + primer, 0.0, 0.0, p, oDry0, oDry1);
+  packDry(R, bare + primer, 0.0, 0.0, 0.0, p, oDry0, oDry1);
   oWet0 = uvec4(0u);
   oWet1 = uvec4(0u);
   oWet2 = uvec4(0u);
@@ -316,26 +320,32 @@ void main() {
     exchange(v, own, ownH, p - ivec2(0, 1), -down);
   }
   float R[NW];
-  float height, setWater, setSolids;
-  readDry(p, R, height, setWater, setSolids);
+  float height, setWater, setSolids, setScatter;
+  readDry(p, R, height, setWater, setSolids, setScatter);
   float evaporate = uEvaporate;
   float fromWet = min(max(v[0], 0.0), evaporate);
   v[0] -= fromWet;
   evaporate -= fromWet;
   setWater = max(setWater - evaporate, 0.0);
-  if (setWater <= 0.0) setSolids = 0.0;
+  if (setWater <= 0.0) {
+    setSolids = 0.0;
+    setScatter = 0.0;
+  }
   for (int k = 0; k < NV; k++) v[k] = max(v[k], 0.0);
   if (v[1] > 0.0 && v[1] >= uSetSolids * (v[0] + v[1])) {
     for (int i = 0; i < NW; i++) R[i] = coatReflectance(v[2 + i], v[12 + i], R[i]);
+    float scatter = 0.0;
+    for (int i = 0; i < NW; i++) scatter += v[12 + i] / float(NW);
     height += v[1];
     setWater += v[0];
     setSolids += v[1];
+    setScatter += scatter;
     for (int k = 0; k < NV; k++) v[k] = 0.0;
   } else if (v[1] <= 0.0 && v[0] <= 0.0) {
     for (int k = 0; k < NV; k++) v[k] = 0.0;
   }
   packFilm(v, p, oWet0, oWet1, oWet2);
-  packDry(R, height, setWater, setSolids, p, oDry0, oDry1);
+  packDry(R, height, setWater, setSolids, setScatter, p, oDry0, oDry1);
 }
 `;
 
@@ -501,14 +511,15 @@ void main() {
   float v[NV];
   readWet(p, v);
   float R[NW];
-  float height, setWater, setSolids;
-  readDry(p, R, height, setWater, setSolids);
+  float height, setWater, setSolids, setScatter;
+  readDry(p, R, height, setWater, setSolids, setScatter);
   float milkSet = milk(setWater, setSolids);
+  float clearing = setScatter / max(setScatter + milkSet, 1e-12);
   float milkWet = milk(v[0], v[1]);
   vec3 xyz = vec3(0.0);
   for (int i = 0; i < NW; i++) {
     float r = R[i];
-    if (milkSet > 0.0) r = coatReflectance(0.0, milkSet, r);
+    if (milkSet > 0.0) r = opaqueReflectance(ksRatio(r) * clearing, 1.0);
     r = coatReflectance(v[2 + i], v[12 + i] + milkWet, r);
     xyz += saunderson(r, uSurface) * vec3(uWX[i], uWY[i], uWZ[i]);
   }
@@ -1001,7 +1012,8 @@ void main() {
         for (const q of [a[0][2], a[0][3], a[1][0], a[1][1], a[1][2], a[1][3], a[2][0], a[2][1], a[2][2], a[2][3]]) v.push(...half(q));
         const R = [];
         for (const q of [d[0][0], d[0][1], d[0][2], d[0][3], d[1][0]]) R.push(...half(q));
-        cells.push({ water: v[0], solids: v[1], K: v.slice(2, 12), S: v.slice(12, 22), R, setWater: f32(d[1][1]), height: f32(d[1][2]), setSolids: f32(d[1][3]) });
+        const [setSolids, setScatter] = half(d[1][3]);
+        cells.push({ water: v[0], solids: v[1], K: v.slice(2, 12), S: v.slice(12, 22), R, setWater: f32(d[1][1]), height: f32(d[1][2]), setSolids, setScatter });
       }
       return cells;
     }
