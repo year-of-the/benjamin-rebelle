@@ -190,6 +190,7 @@
     pointer = mm(e);
     cursorDirty = true;
     if (!brush.painting) return;
+    if (!(e.buttons & 1)) return lift();
     const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     for (const c of events.length ? events : [e]) {
       brush.press = pressOf(c);

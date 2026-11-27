@@ -65,7 +65,7 @@
   function create(name) {
     const preset = PRESETS[name];
     const clumps = layout(preset);
-    const seed = Object.keys(PRESETS).indexOf(name) * 97.3;
+    let seed = 0;
     let angle = 0;
     let offset = 0;
     let press = 1;
@@ -138,6 +138,7 @@
 
     function land(at, cellMm) {
       pos = at.slice();
+      seed = Math.random() * 1000;
       tips = anchors(at);
       centres = pose(at);
       last = centres.map((c) => [c.x, c.y]);
