@@ -14,7 +14,7 @@
     wetEdgeTestMicrons: 3 * P.MICRONS_PER_MIL,
     surfaceTension: 0.025,
     viscosity: 20,
-    yieldStress: 0.35,
+    yieldStress: 4,
     packing: 0.64,
     milkPerSolidMicron: 0.015,
     glossWaterMicrons: 3,
@@ -25,14 +25,16 @@
     capacityMicrons: 6000,
     split: 0.5,
     release: 0.0275,
-    pressMicrons: 20,
+    pressMicrons: 6,
     touchMicrons: 4,
-    stripe: 0.25,
-    stripeMm: 0.5,
+    stripe: 0.8,
+    stripeMm: 1.2,
+    lean: 0.12,
   };
 
   const GROUND = {
     primer: 'OC-65',
+    primerName: 'Chantilly Lace',
     cottonLab: [80, 2, 12],
     pitchMm: 0.75,
     weaveMicrons: 70,
@@ -43,7 +45,8 @@
     const filmOf = (p) => P.filmKS(P.recipeComposition({ base: p.base, colorants: p.recipe }), model.materials);
     const films = new Map(catalog.paints.map((p) => [p.number, filmOf(p)]));
     const sampling = P.spectralSampling([...films.values()], model.surface, NW);
-    const whiteBase = [...new Set(catalog.paints.map((p) => p.base))].sort()[0];
+    const whiteness = (base) => P.predict({ [base]: 1 }, model).xyz[1];
+    const whiteBase = [...new Set(catalog.paints.map((p) => p.base))].reduce((a, b) => (whiteness(b) > whiteness(a) ? b : a));
     const perMicron = P.scatteringPerMicron(P.filmKS({ [whiteBase]: 1 }, model.materials), model.surface);
     const at = (spectrum) => sampling.indices.map((i) => spectrum[i]);
     const vs = LATEX.volumeSolids;
@@ -57,16 +60,16 @@
       if (!cotton || d < cotton.d) cotton = { p, d };
     }
     const raw = films.get(cotton.p.number);
-    const primer = films.get(GROUND.primer) || films.get(catalog.paints[0].number);
+    const primer = films.get(GROUND.primer);
+    if (!primer) throw new Error(`The canvas is primed with ${GROUND.primerName} (${GROUND.primer}), which is not in the paint list on this computer, so the canvas cannot be shown. Running make in this folder rebuilds the list.`);
     const ground = {
       pitchMm: GROUND.pitchMm,
       weaveMicrons: GROUND.weaveMicrons,
       primerMicrons: GROUND.primerMicrons,
       primer: { K: at(primer.K).map((k) => perMicron * k), S: at(primer.S).map((s) => perMicron * s) },
       cotton: at(raw.K).map((k, i) => P.opaqueReflectance(k, at(raw.S)[i])),
-      cottonPaint: cotton.p.number,
     };
-    return { films, sampling, perMicron, wetPerMicron, ground, at };
+    return { sampling, wetPerMicron, ground };
   }
 
   function derived(latex) {
@@ -200,18 +203,40 @@ layout(location = 4) out uvec4 oWet2;
 
 float rand(float i, uint salt) { return float(hashu(uint(int(i) + 100000) * 747796405u + salt) >> 8) / 16777216.0; }
 
-float thread(float u) {
-  float t = 2.0 * u - 1.0;
-  return sqrt(max(0.0, 1.0 - t * t));
+float wobble(float x, uint salt) {
+  float i = floor(x);
+  float f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return 2.0 * mix(rand(i, salt), rand(i + 1.0, salt), f) - 1.0;
+}
+
+vec3 nearestThread(float across, float along, float width, uint salt) {
+  vec3 best = vec3(1e9, 0.0, 0.0);
+  float n0 = floor(across);
+  for (int k = -1; k <= 1; k++) {
+    float n = n0 + float(k);
+    float centre = n + 0.5 + 0.25 * (rand(n, salt) - 0.5) + 0.12 * wobble(along / 6.0 + 50.0 * rand(n, salt + 1u), salt + 2u);
+    float spread = width * (1.0 + 0.25 * wobble(along / 2.2 + 50.0 * rand(n, salt + 3u), salt + 4u));
+    float t = (across - centre) / spread;
+    if (abs(t) < abs(best.x)) best = vec3(t, n, across - centre);
+  }
+  return best;
+}
+
+float threadHeight(vec3 th, float crossing, float along, uint salt) {
+  float t = th.x;
+  if (abs(t) >= 1.0) return 0.0;
+  float n = th.y;
+  float lift = 0.55 + 0.45 * cos(3.14159265 * (crossing + n));
+  float thick = (0.8 + 0.4 * rand(n, salt + 5u)) * (1.0 + 0.2 * wobble(along / 1.6 + 50.0 * rand(n, salt + 6u), salt + 7u));
+  return sqrt(1.0 - t * t) * lift * thick;
 }
 
 float weave(vec2 mm) {
-  vec2 g = mm / uPitchMm;
-  vec2 i = floor(g);
-  vec2 f = fract(g);
-  float warp = thread(f.x) * (0.55 + 0.45 * cos(3.14159265 * (g.y - 0.5 + i.x))) * (0.85 + 0.3 * rand(i.x, 11u));
-  float weft = thread(f.y) * (0.55 + 0.45 * cos(3.14159265 * (g.x + 0.5 + i.y))) * (0.85 + 0.3 * rand(i.y, 23u));
-  return max(warp, weft);
+  vec2 g = mm / (uPitchMm * vec2(0.9, 1.1));
+  vec3 warp = nearestThread(g.x, g.y, 0.36, 11u);
+  vec3 weft = nearestThread(g.y, g.x, 0.46, 23u);
+  return max(threadHeight(warp, weft.y + weft.z, g.y, 11u), 1.1 * threadHeight(weft, warp.y + 1.0 + warp.z, g.x, 23u));
 }
 
 void main() {
@@ -352,14 +377,19 @@ void main() {
   const CONTACT = `
 uniform vec4 uClumpA[MAXC];
 uniform vec4 uClumpB[MAXC];
+uniform vec4 uClumpC[MAXC];
 uniform int uClumps;
 uniform float uSplit;
 uniform float uRelease;
-uniform float uCapacity;
+uniform float uTipCapacity;
 uniform float uPress;
 uniform float uTouch;
 uniform float uStripe;
 uniform float uStripeCells;
+uniform float uLean;
+uniform vec2 uBrushAt;
+uniform vec2 uBrushAxis;
+uniform float uSeed;
 uniform sampler2D uLoad0;
 uniform sampler2D uLoad1;
 uniform sampler2D uLoad2;
@@ -367,8 +397,8 @@ uniform sampler2D uLoad3;
 uniform sampler2D uLoad4;
 uniform sampler2D uLoad5;
 
-void readLoad(int i, out float b[NV]) {
-  ivec2 c = ivec2(i, 0);
+void readLoad(int i, int row, out float b[NV]) {
+  ivec2 c = ivec2(i, row);
   vec4 l0 = texelFetch(uLoad0, c, 0);
   vec4 l1 = texelFetch(uLoad1, c, 0);
   vec4 l2 = texelFetch(uLoad2, c, 0);
@@ -381,24 +411,37 @@ void readLoad(int i, out float b[NV]) {
 float footprint(int i, ivec2 p) {
   vec2 q = vec2(p) + 0.5 - uClumpA[i].xy;
   vec2 dir = uClumpA[i].zw;
-  vec2 side = vec2(-dir.y, dir.x);
   float a = dot(q, dir) / uClumpB[i].y;
-  float c = dot(q, side);
-  float x = abs(c) / uClumpB[i].x;
+  float x = abs(dot(q, vec2(-dir.y, dir.x))) / uClumpB[i].x;
   if (abs(a) >= 1.0 || x >= 1.0) return 0.0;
-  float wave = sin(6.2831853 * c / uStripeCells + uClumpB[i].w);
-  return (0.5 + 0.5 * cos(3.14159265 * a)) * smoothstep(1.0, 0.55, x) * (1.0 + uStripe * wave);
+  return (0.5 + 0.5 * cos(3.14159265 * a)) * smoothstep(1.0, 0.55, x);
 }
 
-float share(float c[NV], float b[NV]) {
-  float contact = c[0] + c[1] + uRelease * (b[0] + b[1]);
-  if (contact <= 0.0) return uSplit;
-  float room = uRelease * max(uCapacity - b[0] - b[1], 0.0);
-  return max(uSplit, 1.0 - (uRelease * (b[0] + b[1]) + room) / contact);
+float streak(ivec2 p) {
+  float s = dot(vec2(p) + 0.5 - uBrushAt, uBrushAxis) / uStripeCells + uSeed;
+  float i = floor(s);
+  float f = fract(s);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = float(hashu(uint(int(i) + 100000)) >> 8) / 16777216.0;
+  float b = float(hashu(uint(int(i) + 100001)) >> 8) / 16777216.0;
+  return 2.0 * mix(a, b, f) - 1.0;
 }
 
-float touching(float H, float rest, float tip) {
-  float reach = rest - uPress - tip;
+float share(int i, float streaked, float c[NV], float t[NV]) {
+  float tip = t[0] + t[1];
+  float contact = c[0] + c[1] + tip;
+  float phi = contact > 0.0 ? max(uSplit, 1.0 - max(uTipCapacity, tip) / contact) : uSplit;
+  float g = max(0.2, streaked + uLean * uClumpC[i].x);
+  return g * phi / (1.0 - phi + g * phi);
+}
+
+float filled(float t[NV], float phi, float D, float top) {
+  float tip = t[0] + t[1];
+  return tip > 0.0 ? (1.0 - phi) * clamp(top - D, 0.0, tip) / tip : 0.0;
+}
+
+float touching(float H, float top, float tip) {
+  float reach = top - uPress - tip;
   return smoothstep(reach - uTouch, reach + uTouch, H);
 }
 `;
@@ -413,9 +456,11 @@ layout(location = 5) out vec4 o5;
 
 void main() {
   int i = int(gl_FragCoord.x);
-  float b[NV];
-  readLoad(i, b);
-  float rest = -1e30;
+  float t[NV];
+  float r[NV];
+  readLoad(i, 0, t);
+  readLoad(i, 1, r);
+  float top = -1e30;
   if (i < uClumps && uClumpB[i].z > 0.0) {
     float reach = max(uClumpB[i].x, uClumpB[i].y) + 1.0;
     ivec2 lo = max(ivec2(floor(uClumpA[i].xy - reach)), ivec2(0));
@@ -423,9 +468,9 @@ void main() {
     for (int y = lo.y; y <= hi.y; y++)
       for (int x = lo.x; x <= hi.x; x++) {
         ivec2 p = ivec2(x, y);
-        if (footprint(i, p) > 0.0) rest = max(rest, surfaceHeight(p));
+        if (footprint(i, p) > 0.0) top = max(top, dryHeight(p));
       }
-    float tip = uRelease * (b[0] + b[1]);
+    float tip = t[0] + t[1];
     float sum[NV];
     for (int k = 0; k < NV; k++) sum[k] = 0.0;
     for (int y = lo.y; y <= hi.y; y++)
@@ -435,26 +480,49 @@ void main() {
         if (w <= 0.0) continue;
         float c[NV];
         readWet(p, c);
-        w *= touching(dryHeight(p) + c[0] + c[1], rest, tip);
+        float D = dryHeight(p);
+        w *= touching(D + c[0] + c[1], top, tip);
         if (w <= 0.0) continue;
         float a = uClumpB[i].z * w;
-        float phi = share(c, b);
-        for (int k = 0; k < NV; k++) sum[k] += a * (phi * (c[k] + uRelease * b[k]) - c[k]);
+        float phi = share(i, 1.0 + uStripe * streak(p), c, t);
+        float fill = filled(t, phi, D, top);
+        for (int k = 0; k < NV; k++) sum[k] += a * (phi * c[k] + (phi + fill) * t[k] - c[k]);
       }
     float area = 3.14159265 * uClumpB[i].x * uClumpB[i].y;
-    for (int k = 0; k < NV; k++) b[k] = max(b[k] - sum[k] / area, 0.0);
+    for (int k = 0; k < NV; k++) t[k] = max(t[k] - sum[k] / area, 0.0);
   }
+  float tip = t[0] + t[1];
+  float held = r[0] + r[1];
+  float want = uRelease * (tip + held);
+  if (tip < want && held > 0.0) {
+    float f = min((want - tip) / held, 1.0);
+    for (int k = 0; k < NV; k++) {
+      float m = f * r[k];
+      t[k] += m;
+      r[k] -= m;
+    }
+  } else if (tip > want) {
+    float f = (tip - want) / tip;
+    for (int k = 0; k < NV; k++) {
+      float m = f * t[k];
+      r[k] += m;
+      t[k] -= m;
+    }
+  }
+  float b[NV];
+  if (int(gl_FragCoord.y) == 0) b = t;
+  else b = r;
   o0 = vec4(b[0], b[1], b[2], b[3]);
   o1 = vec4(b[4], b[5], b[6], b[7]);
   o2 = vec4(b[8], b[9], b[10], b[11]);
   o3 = vec4(b[12], b[13], b[14], b[15]);
   o4 = vec4(b[16], b[17], b[18], b[19]);
-  o5 = vec4(b[20], b[21], rest, 0.0);
+  o5 = vec4(b[20], b[21], top, 0.0);
 }
 `;
 
   const STAMP = HEADER + CONTACT + `
-uniform sampler2D uRest;
+uniform sampler2D uTop;
 uniform ivec2 uOrigin;
 layout(location = 0) out uvec4 oWet0;
 layout(location = 1) out uvec4 oWet1;
@@ -464,7 +532,9 @@ void main() {
   ivec2 p = ivec2(gl_FragCoord.xy) + uOrigin;
   float c[NV];
   readWet(p, c);
-  float H = dryHeight(p) + c[0] + c[1];
+  float D = dryHeight(p);
+  float H = D + c[0] + c[1];
+  float streaked = 1.0 + uStripe * streak(p);
   float d[NV];
   for (int k = 0; k < NV; k++) d[k] = 0.0;
   for (int i = 0; i < MAXC; i++) {
@@ -473,14 +543,15 @@ void main() {
     float w = footprint(i, p);
     if (w <= 0.0) continue;
     vec4 l0 = texelFetch(uLoad0, ivec2(i, 0), 0);
-    float rest = texelFetch(uRest, ivec2(i, 0), 0).z;
-    w *= touching(H, rest, uRelease * (l0.x + l0.y));
+    float top = texelFetch(uTop, ivec2(i, 0), 0).z;
+    w *= touching(H, top, l0.x + l0.y);
     if (w <= 0.0) continue;
-    float b[NV];
-    readLoad(i, b);
+    float t[NV];
+    readLoad(i, 0, t);
     float a = uClumpB[i].z * w;
-    float phi = share(c, b);
-    for (int k = 0; k < NV; k++) d[k] += a * (phi * (c[k] + uRelease * b[k]) - c[k]);
+    float phi = share(i, streaked, c, t);
+    float fill = filled(t, phi, D, top);
+    for (int k = 0; k < NV; k++) d[k] += a * (phi * c[k] + (phi + fill) * t[k] - c[k]);
   }
   for (int k = 0; k < NV; k++) c[k] = max(c[k] + d[k], 0.0);
   packFilm(c, p, oWet0, oWet1, oWet2);
@@ -586,9 +657,7 @@ void main() {
     if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('This browser cannot render to floating-point textures.');
     if (gl.getParameter(gl.MAX_DRAW_BUFFERS) < 6) throw new Error('This graphics processor cannot write six layers at once.');
 
-    const latex = { ...LATEX, ...(setup.latex || {}) };
-    const brush = { ...BRUSH, ...(setup.brush || {}) };
-    const rates = derived(latex);
+    const rates = derived(LATEX);
     const W = setup.width;
     const H = setup.height;
     const cellMm = setup.cellMm;
@@ -669,7 +738,7 @@ void main() {
     const colourTarget = target([colour, shape]);
     const scratch = target([0, 1, 2].map(() => texture(SCRATCH, SCRATCH, gl.RGBA32UI)));
     const loads = [0, 1].map(() => {
-      const t = [0, 1, 2, 3, 4, 5].map(() => texture(MAX_CLUMPS, 1, gl.RGBA32F));
+      const t = [0, 1, 2, 3, 4, 5].map(() => texture(MAX_CLUMPS, 2, gl.RGBA32F));
       return { t, target: target(t) };
     });
     let cur = 0;
@@ -770,13 +839,13 @@ void main() {
       if (!region) return;
       const s = states[cur];
       const next = states[1 - cur];
-      const evaporate = rates.evaporation * (fan ? latex.fanEvaporation : 1) * dt;
+      const evaporate = rates.evaporation * (fan ? LATEX.fanEvaporation : 1) * dt;
       if (flow) {
         const pr = programs.pressure;
         gl.useProgram(pr.p);
         bindState(pr, s);
         gl.uniform1f(pr.loc('uCellMetres'), cellMetres);
-        gl.uniform1f(pr.loc('uSurfaceTension'), latex.surfaceTension);
+        gl.uniform1f(pr.loc('uSurfaceTension'), LATEX.surfaceTension);
         const halo = { x0: Math.max(0, region.x0 - 1), y0: Math.max(0, region.y0 - 1), x1: Math.min(W, region.x1 + 1), y1: Math.min(H, region.y1 + 1) };
         draw(pr, pressureTarget, halo);
         const fx = programs.flux;
@@ -784,10 +853,10 @@ void main() {
         bindState(fx, s);
         bindTexture(fx, 'uPressure', 5, pressure);
         gl.uniform1f(fx.loc('uCellMetres'), cellMetres);
-        gl.uniform1f(fx.loc('uViscosity'), latex.viscosity);
-        gl.uniform1f(fx.loc('uYield'), latex.yieldStress);
+        gl.uniform1f(fx.loc('uViscosity'), LATEX.viscosity);
+        gl.uniform1f(fx.loc('uYield'), LATEX.yieldStress);
         gl.uniform1f(fx.loc('uDt'), dt);
-        gl.uniform1f(fx.loc('uMobilityCap'), (0.8 * cellMetres ** 4) / (32 * latex.surfaceTension * dt));
+        gl.uniform1f(fx.loc('uMobilityCap'), (0.8 * cellMetres ** 4) / (32 * LATEX.surfaceTension * dt));
         gl.uniform4i(fx.loc('uRegion'), region.x0, region.y0, region.x1, region.y1);
         draw(fx, fluxTarget, halo);
       }
@@ -825,28 +894,36 @@ void main() {
       activity.drying = true;
     }
 
-    function setClumps(prog, clumps, alpha) {
+    function setClumps(prog, s) {
+      const clumps = s.clumps;
       const a = new Float32Array(MAX_CLUMPS * 4);
       const b = new Float32Array(MAX_CLUMPS * 4);
+      const d = new Float32Array(MAX_CLUMPS * 4);
       clumps.forEach((c, i) => {
         a.set([c.x, c.y, c.dx, c.dy], 4 * i);
-        b.set([c.across, c.along, alpha == null ? c.alpha : alpha, c.phase], 4 * i);
+        b.set([c.across, c.along, c.alpha, 0], 4 * i);
+        d[4 * i] = c.lean;
       });
       gl.uniform4fv(prog.loc('uClumpA'), a);
       gl.uniform4fv(prog.loc('uClumpB'), b);
+      gl.uniform4fv(prog.loc('uClumpC'), d);
       gl.uniform1i(prog.loc('uClumps'), clumps.length);
-      gl.uniform1f(prog.loc('uSplit'), brush.split);
-      gl.uniform1f(prog.loc('uRelease'), brush.release);
-      gl.uniform1f(prog.loc('uCapacity'), brush.capacityMicrons);
-      gl.uniform1f(prog.loc('uPress'), brush.pressMicrons * (setup.press ? setup.press() : 1));
-      gl.uniform1f(prog.loc('uTouch'), brush.touchMicrons);
-      gl.uniform1f(prog.loc('uStripe'), brush.stripe);
-      gl.uniform1f(prog.loc('uStripeCells'), brush.stripeMm / cellMm);
+      gl.uniform1f(prog.loc('uSplit'), BRUSH.split);
+      gl.uniform1f(prog.loc('uRelease'), BRUSH.release);
+      gl.uniform1f(prog.loc('uTipCapacity'), BRUSH.release * BRUSH.capacityMicrons);
+      gl.uniform1f(prog.loc('uPress'), BRUSH.pressMicrons * (setup.press ? setup.press() : 1));
+      gl.uniform1f(prog.loc('uTouch'), BRUSH.touchMicrons);
+      gl.uniform1f(prog.loc('uStripe'), BRUSH.stripe);
+      gl.uniform1f(prog.loc('uStripeCells'), BRUSH.stripeMm / cellMm);
+      gl.uniform1f(prog.loc('uLean'), BRUSH.lean);
+      gl.uniform2f(prog.loc('uBrushAt'), s.at[0], s.at[1]);
+      gl.uniform2f(prog.loc('uBrushAxis'), s.axis[0], s.axis[1]);
+      gl.uniform1f(prog.loc('uSeed'), s.seed);
       for (let k = 0; k < 6; k++) bindTexture(prog, 'uLoad' + k, 6 + k, loads[load].t[k]);
     }
 
-    function stamp(clumps, alpha) {
-      const live = clumps.filter((c) => (alpha == null ? c.alpha : alpha) > 0);
+    function stamp(s) {
+      const live = s.clumps.filter((c) => c.alpha > 0);
       if (!live.length) return;
       let box = null;
       for (const c of live) {
@@ -856,17 +933,17 @@ void main() {
       box = clip(box);
       if (!box) return;
       touch(box);
-      const s = states[cur];
+      const state = states[cur];
       const cl = programs.clump;
       gl.useProgram(cl.p);
-      bindState(cl, s);
-      setClumps(cl, clumps, alpha);
-      draw(cl, loads[1 - load].target, null, MAX_CLUMPS, 1);
+      bindState(cl, state);
+      setClumps(cl, s);
+      draw(cl, loads[1 - load].target, null, MAX_CLUMPS, 2);
       const st = programs.stamp;
       gl.useProgram(st.p);
-      bindState(st, s);
-      setClumps(st, clumps, alpha);
-      bindTexture(st, 'uRest', 12, loads[1 - load].t[5]);
+      bindState(st, state);
+      setClumps(st, s);
+      bindTexture(st, 'uTop', 12, loads[1 - load].t[5]);
       for (let y = box.y0; y < box.y1; y += SCRATCH)
         for (let x = box.x0; x < box.x1; x += SCRATCH) {
           const w = Math.min(SCRATCH, box.x1 - x);
@@ -874,31 +951,34 @@ void main() {
           gl.useProgram(st.p);
           gl.uniform2i(st.loc('uOrigin'), x, y);
           draw(st, scratch, { x0: 0, y0: 0, x1: w, y1: h }, SCRATCH, SCRATCH);
-          blit(scratch, s.wetOnly, 3, { x0: 0, y0: 0, x1: w, y1: h }, { x, y });
+          blit(scratch, state.wetOnly, 3, { x0: 0, y0: 0, x1: w, y1: h }, { x, y });
         }
       load = 1 - load;
     }
 
     function setLoads(list) {
-      const data = [0, 1, 2, 3, 4, 5].map(() => new Float32Array(MAX_CLUMPS * 4));
-      list.forEach((v, i) => {
-        for (let k = 0; k < NV; k++) data[k >> 2][4 * i + (k & 3)] = v[k];
-      });
+      const data = [0, 1, 2, 3, 4, 5].map(() => new Float32Array(MAX_CLUMPS * 8));
+      list.forEach((pair, i) =>
+        pair.forEach((v, row) => {
+          for (let k = 0; k < NV; k++) data[k >> 2][4 * (row * MAX_CLUMPS + i) + (k & 3)] = v[k];
+        }),
+      );
       for (const l of loads)
         l.t.forEach((t, k) => {
           gl.bindTexture(gl.TEXTURE_2D, t);
-          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MAX_CLUMPS, 1, gl.RGBA, gl.FLOAT, data[k]);
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MAX_CLUMPS, 2, gl.RGBA, gl.FLOAT, data[k]);
         });
     }
 
     function readLoads(count) {
-      const out = Array.from({ length: count }, () => new Float32Array(NV));
-      const px = new Float32Array(MAX_CLUMPS * 4);
+      const out = Array.from({ length: count }, () => [new Float32Array(NV), new Float32Array(NV)]);
+      const px = new Float32Array(MAX_CLUMPS * 8);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, loads[load].target.f);
       for (let k = 0; k < 6; k++) {
         gl.readBuffer(gl.COLOR_ATTACHMENT0 + k);
-        gl.readPixels(0, 0, MAX_CLUMPS, 1, gl.RGBA, gl.FLOAT, px);
-        for (let i = 0; i < count; i++) for (let c = 0; c < 4; c++) if (4 * k + c < NV) out[i][4 * k + c] = px[4 * i + c];
+        gl.readPixels(0, 0, MAX_CLUMPS, 2, gl.RGBA, gl.FLOAT, px);
+        for (let i = 0; i < count; i++)
+          for (let row = 0; row < 2; row++) for (let c = 0; c < 4; c++) if (4 * k + c < NV) out[i][row][4 * k + c] = px[4 * (row * MAX_CLUMPS + i) + c];
       }
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
       return out;
@@ -917,9 +997,9 @@ void main() {
       gl.uniform1fv(c.loc('uWY'), w[1]);
       gl.uniform1fv(c.loc('uWZ'), w[2]);
       gl.uniform2f(c.loc('uSurface'), setup.surface.k1, setup.surface.k2);
-      gl.uniform1f(c.loc('uMilk'), latex.milkPerSolidMicron);
+      gl.uniform1f(c.loc('uMilk'), LATEX.milkPerSolidMicron);
       gl.uniform1f(c.loc('uPackWater'), rates.packWater);
-      gl.uniform1f(c.loc('uGlossWater'), latex.glossWaterMicrons);
+      gl.uniform1f(c.loc('uGlossWater'), LATEX.glossWaterMicrons);
       gl.uniform1f(c.loc('uCellMicrons'), cellMm * 1000);
       draw(c, colourTarget, { x0: Math.max(0, r.x0 - 1), y0: Math.max(0, r.y0 - 1), x1: Math.min(W, r.x1 + 1), y1: Math.min(H, r.y1 + 1) });
       return true;
@@ -977,100 +1057,10 @@ void main() {
       region = null;
     }
 
-    function readCells(rect) {
-      const w = rect.x1 - rect.x0;
-      const h = rect.y1 - rect.y0;
-      const out = { wet: [], dry: [] };
-      const s = states[cur];
-      const px = new Uint32Array(w * h * 4);
-      const fb = gl.createFramebuffer();
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
-      for (const [list, tex] of [[out.wet, s.wet], [out.dry, s.dry]])
-        for (const t of tex) {
-          gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
-          gl.readBuffer(gl.COLOR_ATTACHMENT0);
-          gl.readPixels(rect.x0, rect.y0, w, h, gl.RGBA_INTEGER, gl.UNSIGNED_INT, px);
-          list.push(px.slice());
-        }
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-      gl.deleteFramebuffer(fb);
-      const f32 = (u) => new Float32Array(new Uint32Array([u]).buffer)[0];
-      const half = (u) => {
-        const h16 = (x) => {
-          const s = x & 0x8000 ? -1 : 1;
-          const e = (x >> 10) & 0x1f;
-          const m = x & 0x3ff;
-          return e === 0 ? s * m * 2 ** -24 : e === 31 ? (m ? NaN : s * Infinity) : s * (1 + m / 1024) * 2 ** (e - 15);
-        };
-        return [h16(u & 0xffff), h16(u >>> 16)];
-      };
-      const cells = [];
-      for (let i = 0; i < w * h; i++) {
-        const a = [0, 1, 2].map((k) => out.wet[k].subarray(4 * i, 4 * i + 4));
-        const d = [0, 1].map((k) => out.dry[k].subarray(4 * i, 4 * i + 4));
-        const v = [f32(a[0][0]), f32(a[0][1])];
-        for (const q of [a[0][2], a[0][3], a[1][0], a[1][1], a[1][2], a[1][3], a[2][0], a[2][1], a[2][2], a[2][3]]) v.push(...half(q));
-        const R = [];
-        for (const q of [d[0][0], d[0][1], d[0][2], d[0][3], d[1][0]]) R.push(...half(q));
-        const [setSolids, setScatter] = half(d[1][3]);
-        cells.push({ water: v[0], solids: v[1], K: v.slice(2, 12), S: v.slice(12, 22), R, setWater: f32(d[1][1]), height: f32(d[1][2]), setSolids, setScatter });
-      }
-      return cells;
-    }
-
-    function readColour(rect) {
-      const w = rect.x1 - rect.x0;
-      const h = rect.y1 - rect.y0;
-      const px = new Float32Array(w * h * 4);
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, colourTarget.f);
-      gl.readBuffer(gl.COLOR_ATTACHMENT0);
-      gl.readPixels(rect.x0, rect.y0, w, h, gl.RGBA, gl.FLOAT, px);
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-      return px;
-    }
-
-    function writeWet(rect, film) {
-      const w = rect.x1 - rect.x0;
-      const h = rect.y1 - rect.y0;
-      const toHalf = (x) => {
-        const f = new Float32Array([x]);
-        const u = new Uint32Array(f.buffer)[0];
-        const e = ((u >> 23) & 0xff) - 127 + 15;
-        const m = u & 0x7fffff;
-        if (x <= 0) return 0;
-        if (e <= 0) return Math.round(x / 2 ** -24);
-        return (e << 10) + Math.round(m / 8192);
-      };
-      const bits = (x) => new Uint32Array(new Float32Array([x]).buffer)[0];
-      const data = [0, 1, 2].map(() => new Uint32Array(w * h * 4));
-      for (let y = 0; y < h; y++)
-        for (let x = 0; x < w; x++) {
-          const v = film(rect.x0 + x, rect.y0 + y);
-          const q = [];
-          for (let i = 0; i < 10; i++) q.push(toHalf(v[2 + 2 * i]) | (toHalf(v[3 + 2 * i]) << 16));
-          const slots = [bits(v[0]), bits(v[1]), ...q];
-          const o = 4 * (y * w + x);
-          for (let k = 0; k < 12; k++) data[k >> 2][o + (k & 3)] = slots[k] >>> 0;
-        }
-      for (const s of states)
-        s.wet.forEach((t, k) => {
-          gl.bindTexture(gl.TEXTURE_2D, t);
-          gl.texSubImage2D(gl.TEXTURE_2D, 0, rect.x0, rect.y0, w, h, gl.RGBA_INTEGER, gl.UNSIGNED_INT, data[k]);
-        });
-      touch(rect);
-    }
-
     ground();
 
     return {
-      gl,
-      width: W,
-      height: H,
-      cellMm,
-      latex,
-      brush,
-      rates,
-      maxClumps: MAX_CLUMPS,
+      brush: BRUSH,
       ground,
       advance,
       stamp,
@@ -1079,14 +1069,11 @@ void main() {
       shade,
       display,
       probe,
-      readCells,
-      readColour,
-      writeWet,
       get activity() {
         return { ...activity, region: region && { ...region } };
       },
     };
   }
 
-  root.PaintFilm = { create, prepare, LATEX, BRUSH, GROUND, NW, NV, derived };
+  root.PaintFilm = { create, prepare, NV };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

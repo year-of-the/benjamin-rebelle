@@ -134,6 +134,7 @@ button, input, select { font: inherit; color: inherit; }
 
 .links { display: flex; gap: 18px; }
 
+html.studio { overscroll-behavior: none; }
 body.studio { overflow: hidden; background: #8d8b86; -webkit-user-select: none; user-select: none; }
 .film, .cursor { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
 .film { cursor: none; }

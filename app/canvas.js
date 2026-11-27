@@ -1,14 +1,18 @@
 (function () {
-  const P = globalThis.PaintPhysics;
   const F = globalThis.PaintFilm;
   const B = globalThis.PaintBrush;
   const model = globalThis.PAINT_MODEL;
   const catalog = globalThis.PAINT_CATALOG;
   const $ = (id) => document.getElementById(id);
 
-  if (!catalog || !model) {
+  function fail(text) {
+    if (text) $('missing').textContent = text;
     $('missing').hidden = false;
     $('tray').hidden = true;
+  }
+
+  if (!catalog || !model) {
+    fail();
     return;
   }
 
@@ -17,7 +21,7 @@
   const TURN_PER_PIXEL = 0.004;
 
   const byNumber = new Map(catalog.paints.map((p) => [p.number, p]));
-  const optics = F.prepare(model, catalog);
+  let optics = null;
 
   const filmCanvas = $('film');
   const cursorCanvas = $('cursor');
@@ -33,18 +37,26 @@
       surface: model.surface,
       ground: optics.ground,
       light: { x: -Math.cos(ELEVATION) * Math.SQRT1_2, y: -Math.cos(ELEVATION) * Math.SQRT1_2, z: Math.sin(ELEVATION) },
-      specular: 0.4,
-      sheen: { tilt: 0.07, width: 0.03 },
+      specular: 0.07,
+      sheen: { tilt: 0.07, width: 0.05 },
       press: () => (brush ? brush.press : 1),
     });
   }
 
   try {
+    optics = F.prepare(model, catalog);
     build();
   } catch (e) {
-    note(e.message);
+    fail(e.message);
     return;
   }
+
+  let painted = false;
+  addEventListener('beforeunload', (e) => {
+    if (!painted) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
 
   const view = { width: 1, height: 1, dpr: 1 };
   function resize() {
@@ -71,22 +83,26 @@
 
   function choose(name) {
     if (brush) loads[brush.name] = film.readLoads(brush.count);
-    const angle = brush ? brush.angle : 0;
+    const held = brush && { angle: brush.angle, offset: brush.offset };
     brush = brushes[name] || (brushes[name] = B.create(name));
-    brush.angle = angle;
+    if (held) Object.assign(brush, held);
     film.setLoads(loads[name] || []);
     for (const b of document.querySelectorAll('[data-brush]')) b.classList.toggle('on', b.dataset.brush === name);
     cursorDirty = true;
   }
 
   function dip(number) {
-    film.setLoads(B.dip(film.readLoads(brush.count), optics.wetPerMicron(number), film.brush.capacityMicrons));
+    film.setLoads(B.dip(film.readLoads(brush.count), optics.wetPerMicron(number), film.brush));
     loaded = number;
     showCans();
   }
 
+  function wipe() {
+    film.setLoads(B.wiped(film.readLoads(brush.count)));
+  }
+
   function rinse() {
-    film.setLoads(B.rinsed(brush.count, F.NV));
+    film.setLoads(B.rinsed(brush.count, F.NV, film.brush));
     loaded = null;
     showCans();
   }
@@ -134,6 +150,7 @@
   });
 
   for (const b of document.querySelectorAll('[data-brush]')) b.addEventListener('click', () => choose(b.dataset.brush));
+  $('wipe').addEventListener('click', wipe);
   $('rinse').addEventListener('click', rinse);
   $('fan').addEventListener('click', () => {
     fan = !fan;
@@ -144,6 +161,7 @@
   $('fresh').addEventListener('click', () => {
     if (Date.now() - wiping < 4000) {
       film.ground();
+      painted = false;
       wiping = 0;
       $('fresh').textContent = 'Fresh canvas';
       return;
@@ -156,7 +174,7 @@
   });
 
   const mm = (e) => [e.clientX * CELL_MM, e.clientY * CELL_MM];
-  const pressOf = (e) => (typeof e.webkitForce === 'number' && e.webkitForce > 0 ? 1 + Math.min(1, Math.max(0, (e.webkitForce - 1) / 2)) : e.pointerType === 'pen' ? 2 * e.pressure : 1);
+  const pressOf = (e) => (e.pointerType === 'pen' ? 2 * e.pressure : 1);
   let cursorDirty = true;
 
   filmCanvas.addEventListener('pointerdown', (e) => {
@@ -179,7 +197,7 @@
     }
   });
   const lift = () => {
-    brush.end();
+    queue.push(...brush.end(CELL_MM));
     document.body.classList.remove('busy');
     cursorDirty = true;
   };
@@ -189,7 +207,6 @@
     if (!brush.painting) pointer = null;
     cursorDirty = true;
   });
-  filmCanvas.addEventListener('webkitmouseforcewillbegin', (e) => e.preventDefault());
   addEventListener(
     'wheel',
     (e) => {
@@ -210,6 +227,7 @@
   });
   filmCanvas.addEventListener('webglcontextrestored', () => {
     build();
+    painted = false;
     for (const k of Object.keys(loads)) delete loads[k];
     const name = brush.name;
     brush = null;
@@ -273,6 +291,7 @@
     lastWall = now;
     const stamps = queue.length;
     for (const s of queue.splice(0)) film.stamp(s);
+    if (stamps) painted = true;
     if (owed >= (film.activity.flowing ? 1 / 30 : 1)) {
       film.advance(owed, fan);
       owed = 0;
